@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { TaflBoard } from "@/components/tafl/TaflBoard";
+import { NewGameDialog } from "@/components/tafl/NewGameDialog";
+import { useComputerTurn } from "@/components/tafl/useComputerTurn";
+import { Button } from "@/components/ui/button";
+import { DEFAULT_OPTIONS, isComputerTurn, type GameOptions } from "@/game/ai";
 import { cellAt, samePos } from "@/game/board";
 import { applyMove, newGame } from "@/game/engine";
 import { legalMoves } from "@/game/moves";
@@ -11,9 +15,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Tafl — Medieval Strategy Board Game" },
-      { name: "description", content: "Play 11×11 Hnefatafl, the Nordic game of kings, with a friend on one device." },
+      { name: "description", content: "Play Arkana Crafts’ 11×11 Tafl with a friend or a local computer opponent in three difficulty levels." },
       { property: "og:title", content: "Tafl — Medieval Strategy Board Game" },
-      { property: "og:description", content: "Play 11×11 Hnefatafl, the Nordic game of kings, with a friend on one device." },
+      { property: "og:description", content: "Play Arkana Crafts’ 11×11 Tafl with a friend or a local computer opponent in three difficulty levels." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -31,10 +35,13 @@ const REASONS = {
 function Index() {
   const [state, setState] = useState(newGame);
   const [selected, setSelected] = useState<Pos | null>(null);
+  const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const { thinking, notice } = useComputerTurn(state, setState, options, setupOpen);
   const targets = selected ? legalMoves(state.board, selected) : [];
 
   function onSquare(p: Pos) {
-    if (state.winner) return;
+    if (state.winner || setupOpen || isComputerTurn(state, options)) return;
     const piece = cellAt(state.board, p);
     if (selected && samePos(selected, p)) return setSelected(null);
     if (piece && sideOf(piece) === state.turn) return setSelected(p);
@@ -44,9 +51,11 @@ function Index() {
     }
   }
 
-  function reset() {
+  function reset(nextOptions: GameOptions) {
+    setOptions(nextOptions);
     setState(newGame());
     setSelected(null);
+    setSetupOpen(false);
   }
 
   return (
@@ -56,12 +65,12 @@ function Index() {
           <h1 className="font-display text-3xl font-black tracking-[0.2em] text-gold sm:text-4xl">TAFL</h1>
           <p className="truncate text-sm italic text-muted-foreground">The Game of Kings · Arkana Crafts</p>
         </div>
-        <button
-          onClick={reset}
+        <Button
+          onClick={() => setSetupOpen(true)}
           className="shrink-0 rounded-md border border-gold/60 bg-secondary px-4 py-2 font-display text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary-foreground"
         >
           New game
-        </button>
+        </Button>
       </header>
 
       <div className="flex w-full max-w-[680px] items-stretch gap-2 font-display text-xs sm:text-sm">
@@ -79,7 +88,7 @@ function Index() {
                 className="h-4 w-4 shrink-0 rounded-full"
                 style={{ background: side === "attacker" ? "var(--piece-dark)" : "var(--piece-light)", boxShadow: "var(--shadow-piece)" }}
               />
-              <span className="min-w-0 flex-1 truncate font-bold tracking-wide">{NAMES[side]}</span>
+              <span className="min-w-0 flex-1 font-bold tracking-wide">{NAMES[side]}{options.mode === "computer" && <span className="block font-body text-xs font-normal tracking-normal">{options.humanSide === side ? "You" : `Computer · ${options.difficulty}`}</span>}</span>
               <span className="shrink-0 tabular-nums opacity-80" title="Pieces lost">
                 −{side === "attacker" ? state.captured.attacker : state.captured.defender}
               </span>
@@ -89,8 +98,9 @@ function Index() {
       </div>
 
       <p className="h-5 text-center text-sm italic text-muted-foreground" aria-live="polite">
-        {state.winner ? "" : `${NAMES[state.turn]} to move`}
+        {state.winner ? "" : thinking ? "Computer thinking..." : `${NAMES[state.turn]} to move${options.mode === "computer" && state.turn === options.humanSide ? " · Your turn" : ""}`}
       </p>
+      {notice && <p role="status" className="max-w-[680px] text-center text-sm text-muted-foreground">{notice}</p>}
 
       <div className="relative">
         <TaflBoard state={state} selected={selected} targets={targets} onSquare={onSquare} />
@@ -105,12 +115,12 @@ function Index() {
               <p className="font-display text-xs uppercase tracking-[0.3em]">Victory</p>
               <h2 className="mt-2 font-display text-2xl font-black">{NAMES[state.winner]} win</h2>
               <p className="mt-2 italic">{state.winReason ? REASONS[state.winReason] : ""}</p>
-              <button
-                onClick={reset}
+              <Button
+                onClick={() => setSetupOpen(true)}
                 className="mt-5 rounded-md bg-wood-dark px-5 py-2 font-display text-xs font-bold uppercase tracking-widest text-parchment hover:bg-iron"
               >
                 Play again
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -125,6 +135,7 @@ function Index() {
           <li>White wins if the King reaches a corner. Black wins by trapping the King.</li>
         </ul>
       </details>
+      <NewGameDialog open={setupOpen} options={options} onOpenChange={setSetupOpen} onStart={reset} />
     </main>
   );
 }

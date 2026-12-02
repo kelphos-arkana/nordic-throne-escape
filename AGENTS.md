@@ -33,3 +33,4 @@ use the editor.
 - Game rules live in pure modules under `src/game/` (board, moves, captures, victory, engine); UI in `src/components/tafl/` only renders state and calls `applyMove`. Why: rules must stay testable and reusable by a future AI opponent.
 - Rule tests live in `src/test/tafl-rules.test.ts`; update them with any rule change. Why: rule accuracy is the top priority.
 - Installable app is manifest-only (`public/manifest.webmanifest`), no service worker. Why: offline was not requested and service workers break previews.
+- Local computer search lives in `src/game/ai.ts`, simulates exclusively through `applyMove`, and runs in a cancellable module Web Worker created from a client effect. Why: one rules engine and a responsive UI must be preserved.
