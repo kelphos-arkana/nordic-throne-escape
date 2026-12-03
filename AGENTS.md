@@ -34,3 +34,5 @@ use the editor.
 - Rule tests live in `src/test/tafl-rules.test.ts`; update them with any rule change. Why: rule accuracy is the top priority.
 - Installable app is manifest-only (`public/manifest.webmanifest`), no service worker. Why: offline was not requested and service workers break previews.
 - Local computer search lives in `src/game/ai.ts`, simulates exclusively through `applyMove`, and runs in a cancellable module Web Worker created from a client effect. Why: one rules engine and a responsive UI must be preserved.
+- Move/capture animation, captured-piece holders and sounds are presentation-only (`useMoveAnimation`, `CapturedHolder`, `sound.ts` in `src/components/tafl/`); they read engine state and never alter it. Why: game mechanics must stay untouched and skins swappable.
+- Board grid declares both `grid-cols-11` and `grid-rows-11` with `min-h-0 min-w-0` cells. Why: auto rows sized to content collapsed empty rows.

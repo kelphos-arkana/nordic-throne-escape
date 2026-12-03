@@ -22,12 +22,14 @@ function useGame(options: GameOptions, paused = false, initial: GameState = newG
 }
 
 describe("computer turn lifecycle", () => {
-  beforeEach(() => { FakeWorker.instances = []; vi.stubGlobal("Worker", FakeWorker); });
-  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+  beforeEach(() => { FakeWorker.instances = []; vi.stubGlobal("Worker", FakeWorker); vi.useFakeTimers(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
   it("computer black moves through the engine and returns control to human white", () => {
     const { result } = renderHook(() => useGame(computerOptions));
     expect(result.current.thinking).toBe(true);
     act(() => FakeWorker.instances[0]?.reply());
+    expect(result.current.state.board[2]?.[3]).toBeNull(); // waits for the minimum delay
+    act(() => { vi.advanceTimersByTime(800); });
     expect(result.current.state.board[2]?.[3]).toBe("attacker");
     expect(result.current.state.turn).toBe("defender");
     expect(result.current.thinking).toBe(false);
@@ -59,6 +61,7 @@ describe("computer turn lifecycle", () => {
   it("an invalid worker response falls back to a validated legal move", () => {
     const { result } = renderHook(() => useGame(computerOptions));
     act(() => FakeWorker.instances[0]?.onmessage?.({ data: { result: { move: { from: { r: 0, c: 3 }, to: { r: 0, c: 0 } } } } } as MessageEvent));
+    act(() => { vi.advanceTimersByTime(800); });
     expect(result.current.state.turn).toBe("defender");
     expect(result.current.state.board[0]?.[0]).toBeNull();
   });

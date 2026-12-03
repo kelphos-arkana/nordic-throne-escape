@@ -1,8 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { TaflBoard } from "@/components/tafl/TaflBoard";
 import { NewGameDialog } from "@/components/tafl/NewGameDialog";
 import { useComputerTurn } from "@/components/tafl/useComputerTurn";
+import { useMoveAnimation } from "@/components/tafl/useMoveAnimation";
+import { CapturedHolder } from "@/components/tafl/CapturedHolder";
+import { loadSoundPref, saveSoundPref, sounds, unlockAudio } from "@/components/tafl/sound";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_OPTIONS, isComputerTurn, type GameOptions } from "@/game/ai";
 import { cellAt, samePos } from "@/game/board";
@@ -37,11 +41,31 @@ function Index() {
   const [selected, setSelected] = useState<Pos | null>(null);
   const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
   const [setupOpen, setSetupOpen] = useState(false);
-  const { thinking, notice } = useComputerTurn(state, setState, options, setupOpen);
+  const [soundOn, setSoundOn] = useState(true);
+  useEffect(() => setSoundOn(loadSoundPref()), []);
+  const { anim, captured } = useMoveAnimation(state, {
+    onLand: () => soundOn && sounds.move(),
+    onCapture: () => soundOn && sounds.capture(),
+  });
+  const animating = !!anim;
+  const showWinner = state.winner && !animating;
+  useEffect(() => {
+    if (showWinner && soundOn) sounds.victory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showWinner]);
+  const { thinking, notice } = useComputerTurn(state, setState, options, setupOpen || animating);
+  const lost = { attacker: captured.filter((k) => k === "attacker").length, defender: captured.filter((k) => k !== "attacker").length };
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    saveSoundPref(next);
+    if (next) unlockAudio();
+  }
   const targets = selected ? legalMoves(state.board, selected) : [];
 
   function onSquare(p: Pos) {
-    if (state.winner || setupOpen || isComputerTurn(state, options)) return;
+    if (state.winner || setupOpen || animating || isComputerTurn(state, options)) return;
     const piece = cellAt(state.board, p);
     if (selected && samePos(selected, p)) return setSelected(null);
     if (piece && sideOf(piece) === state.turn) return setSelected(p);
@@ -59,18 +83,31 @@ function Index() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col items-center gap-4 px-3 py-4 sm:gap-6 sm:py-8">
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center gap-4 px-3 py-4 sm:gap-6 sm:py-8">
       <header className="flex w-full max-w-[680px] items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-3xl font-black tracking-[0.2em] text-gold sm:text-4xl">TAFL</h1>
           <p className="truncate text-sm italic text-muted-foreground">The Game of Kings · Arkana Crafts</p>
         </div>
+        <div className="flex shrink-0 items-center gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+          aria-label={soundOn ? "Sound on, tap to mute" : "Sound off, tap to unmute"}
+          title={soundOn ? "Sound on" : "Sound off"}
+          className="border border-gold/40 text-gold hover:bg-secondary hover:text-gold"
+        >
+          {soundOn ? <Volume2 /> : <VolumeX />}
+        </Button>
         <Button
           onClick={() => setSetupOpen(true)}
           className="shrink-0 rounded-md border border-gold/60 bg-secondary px-4 py-2 font-display text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary-foreground"
         >
           New game
         </Button>
+        </div>
       </header>
 
       <div className="flex w-full max-w-[680px] items-stretch gap-2 font-display text-xs sm:text-sm">
@@ -90,7 +127,7 @@ function Index() {
               />
               <span className="min-w-0 flex-1 font-bold tracking-wide">{NAMES[side]}{options.mode === "computer" && <span className="block font-body text-xs font-normal tracking-normal">{options.humanSide === side ? "You" : `Computer · ${options.difficulty}`}</span>}</span>
               <span className="shrink-0 tabular-nums opacity-80" title="Pieces lost">
-                −{side === "attacker" ? state.captured.attacker : state.captured.defender}
+                −{lost[side]}
               </span>
             </div>
           );
@@ -98,13 +135,15 @@ function Index() {
       </div>
 
       <p className="h-5 text-center text-sm italic text-muted-foreground" aria-live="polite">
-        {state.winner ? "" : thinking ? "Computer thinking..." : `${NAMES[state.turn]} to move${options.mode === "computer" && state.turn === options.humanSide ? " · Your turn" : ""}`}
+        {state.winner ? "" : animating ? `${NAMES[state.turn === "attacker" ? "defender" : "attacker"]} moving...` : thinking ? "Computer thinking..." : `${NAMES[state.turn]} to move${options.mode === "computer" && state.turn === options.humanSide ? " · Your turn" : ""}`}
       </p>
       {notice && <p role="status" className="max-w-[680px] text-center text-sm text-muted-foreground">{notice}</p>}
 
+      <div className="flex w-full flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-center" onPointerDown={unlockAudio}>
+      <CapturedHolder side="attacker" pieces={captured} className="w-full max-w-[680px] lg:mt-4 lg:w-36" />
       <div className="relative">
-        <TaflBoard state={state} selected={selected} targets={targets} onSquare={onSquare} />
-        {state.winner && (
+        <TaflBoard state={state} selected={selected} targets={targets} onSquare={onSquare} anim={anim} />
+        {showWinner && (
           <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/70 p-4 backdrop-blur-xs">
             <div
               role="dialog"
@@ -113,7 +152,7 @@ function Index() {
               style={{ background: "var(--parchment)" }}
             >
               <p className="font-display text-xs uppercase tracking-[0.3em]">Victory</p>
-              <h2 className="mt-2 font-display text-2xl font-black">{NAMES[state.winner]} win</h2>
+              <h2 className="mt-2 font-display text-2xl font-black">{state.winner && NAMES[state.winner]} win</h2>
               <p className="mt-2 italic">{state.winReason ? REASONS[state.winReason] : ""}</p>
               <Button
                 onClick={() => setSetupOpen(true)}
@@ -124,6 +163,8 @@ function Index() {
             </div>
           </div>
         )}
+      </div>
+      <CapturedHolder side="defender" pieces={captured} className="w-full max-w-[680px] lg:mt-4 lg:w-36" />
       </div>
 
       <details className="w-full max-w-[680px] rounded-md border border-border/50 px-4 py-2 text-sm text-muted-foreground">

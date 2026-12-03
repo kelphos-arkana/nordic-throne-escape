@@ -185,6 +185,8 @@
 }
 
 @keyframes piece-in { from { transform: scale(0.85); } to { transform: scale(1); } }
-@keyframes capture-fade { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes capture-fade { from { opacity: 1; transform: scale(1); filter: none; } to { opacity: 0; transform: scale(0.3); filter: sepia(0.8) blur(1px); } }
+@keyframes piece-travel { from { transform: translate(calc(var(--dx) * 100%), calc(var(--dy) * 100%)); } to { transform: translate(0, 0); } }
 @utility animate-piece-in { animation: piece-in 180ms ease-out; }
-@utility animate-capture { animation: capture-fade 600ms ease-out forwards; }
+@utility animate-capture { animation: capture-fade 600ms ease-in-out forwards; }
+@utility animate-piece-travel { animation: piece-travel 800ms ease-in-out both; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45)); }

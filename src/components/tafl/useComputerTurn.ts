@@ -4,6 +4,8 @@ import type { AIResponse } from "@/game/ai.worker";
 import { applyMove } from "@/game/engine";
 import type { GameState } from "@/game/types";
 
+export const MIN_COMPUTER_DELAY_MS = 800;
+
 export function useComputerTurn(state: GameState, setState: Dispatch<SetStateAction<GameState>>, options: GameOptions, paused: boolean) {
   const [notice, setNotice] = useState<string | null>(null);
   const thinking = isComputerTurn(state, options) && !paused;
@@ -13,6 +15,8 @@ export function useComputerTurn(state: GameState, setState: Dispatch<SetStateAct
     let active = true;
     let worker: Worker | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    let delay: ReturnType<typeof setTimeout> | undefined;
+    const started = Date.now();
     function finish(response?: AIResponse) {
       if (!active) return;
       active = false;
@@ -26,7 +30,8 @@ export function useComputerTurn(state: GameState, setState: Dispatch<SetStateAct
         if (fallback) next = applyMove(state, fallback.from, fallback.to);
         setNotice("Computer used a fallback move. Start a new game to retry the search.");
       }
-      setState(current => current === state ? next : current);
+      // Minimum pacing so the computer's reply never feels instant; search itself is unchanged.
+      delay = setTimeout(() => setState(current => current === state ? next : current), Math.max(0, MIN_COMPUTER_DELAY_MS - (Date.now() - started)));
     }
     try {
       worker = new Worker(new URL("../../game/ai.worker.ts", import.meta.url), { type: "module" });
@@ -40,6 +45,7 @@ export function useComputerTurn(state: GameState, setState: Dispatch<SetStateAct
     return () => {
       active = false;
       clearTimeout(timeout);
+      clearTimeout(delay);
       worker?.terminate();
     };
   }, [state, setState, options, thinking]);
