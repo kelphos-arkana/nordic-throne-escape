@@ -65,11 +65,10 @@ export function TaflBoard({ state, selected, targets, onSquare, anim = null }: P
                   </svg>
                 </span>
               )}
-              {wasCapture && <span className="animate-capture absolute inset-[15%] rounded-full bg-ember/60" />}
-              {piece && !hidden && <Piece kind={piece} selected={isSel} />}
+              {piece && !hidden && <Piece kind={piece} selected={isSel} animateIn={!isLast} />}
               {ghost && (
                 <span className={cn("absolute inset-0 flex items-center justify-center", wasCapture && "animate-capture")}>
-                  <Piece kind={ghost.kind} selected={false} />
+                  <Piece kind={ghost.kind} selected={false} animateIn={false} />
                 </span>
               )}
               {isTarget && (
@@ -89,7 +88,7 @@ export function TaflBoard({ state, selected, targets, onSquare, anim = null }: P
               ["--dx" as string]: anim.from.c - anim.to.c, ["--dy" as string]: anim.from.r - anim.to.r,
             }}
           >
-            <Piece kind={anim.piece} selected={false} />
+            <Piece kind={anim.piece} selected={false} animateIn={false} />
           </span>
         )}
       </div>

@@ -4,7 +4,7 @@ import type { AIResponse } from "@/game/ai.worker";
 import { applyMove } from "@/game/engine";
 import type { GameState } from "@/game/types";
 
-export const MIN_COMPUTER_DELAY_MS = 800;
+export const MIN_COMPUTER_DELAY_MS = 500;
 
 export function useComputerTurn(state: GameState, setState: Dispatch<SetStateAction<GameState>>, options: GameOptions, paused: boolean) {
   const [notice, setNotice] = useState<string | null>(null);

@@ -43,11 +43,11 @@ function Index() {
   const [setupOpen, setSetupOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => setSoundOn(loadSoundPref()), []);
-  const { anim, captured } = useMoveAnimation(state, {
+  const { anim, captured, busy: animating } = useMoveAnimation(state, {
     onLand: () => soundOn && sounds.move(),
     onCapture: () => soundOn && sounds.capture(),
   });
-  const animating = !!anim;
+  const displayTurn = anim ? sideOf(anim.piece) : state.turn;
   const showWinner = state.winner && !animating;
   useEffect(() => {
     if (showWinner && soundOn) sounds.victory();
@@ -112,7 +112,7 @@ function Index() {
 
       <div className="flex w-full max-w-[680px] items-stretch gap-2 font-display text-xs sm:text-sm">
         {(["attacker", "defender"] as const).map((side) => {
-          const active = !state.winner && state.turn === side;
+          const active = !showWinner && displayTurn === side;
           return (
             <div
               key={side}
@@ -135,7 +135,7 @@ function Index() {
       </div>
 
       <p className="h-5 text-center text-sm italic text-muted-foreground" aria-live="polite">
-        {state.winner ? "" : animating ? `${NAMES[state.turn === "attacker" ? "defender" : "attacker"]} moving...` : thinking ? "Computer thinking..." : `${NAMES[state.turn]} to move${options.mode === "computer" && state.turn === options.humanSide ? " · Your turn" : ""}`}
+        {animating ? `${NAMES[displayTurn]} moving...` : state.winner ? "" : thinking ? "Computer thinking..." : `${NAMES[state.turn]} to move${options.mode === "computer" && state.turn === options.humanSide ? " · Your turn" : ""}`}
       </p>
       {notice && <p role="status" className="max-w-[680px] text-center text-sm text-muted-foreground">{notice}</p>}
 

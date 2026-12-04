@@ -1,12 +1,13 @@
 import type { PieceKind } from "@/game/types";
 import { cn } from "@/lib/utils";
 
-export function Piece({ kind, selected }: { kind: PieceKind; selected: boolean }) {
+export function Piece({ kind, selected, animateIn = true }: { kind: PieceKind; selected: boolean; animateIn?: boolean }) {
   const bg = kind === "attacker" ? "var(--piece-dark)" : kind === "king" ? "var(--piece-king)" : "var(--piece-light)";
   return (
     <span
       className={cn(
-        "animate-piece-in relative flex aspect-square w-[78%] items-center justify-center rounded-full transition-transform duration-150",
+        "relative flex aspect-square w-[78%] items-center justify-center rounded-full transition-transform duration-150",
+        animateIn && "animate-piece-in",
         selected && "-translate-y-[6%] scale-110 ring-2 ring-gold",
       )}
       style={{ background: bg, boxShadow: "var(--shadow-piece)" }}

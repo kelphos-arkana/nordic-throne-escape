@@ -132,6 +132,7 @@
   --piece-king: radial-gradient(circle at 35% 30%, oklch(0.95 0.08 90), var(--gold) 55%, oklch(0.55 0.1 70));
   --shadow-piece: 0 3px 4px -1px oklch(0 0 0 / 0.6), inset 0 -2px 3px oklch(0 0 0 / 0.25);
   --shadow-board: 0 30px 60px -20px oklch(0 0 0 / 0.7), inset 0 0 0 2px var(--gold);
+  --shadow-moving-piece: 0 6px 6px oklch(0 0 0 / 0.45);
 }
 
 .dark {
@@ -185,8 +186,14 @@
 }
 
 @keyframes piece-in { from { transform: scale(0.85); } to { transform: scale(1); } }
-@keyframes capture-fade { from { opacity: 1; transform: scale(1); filter: none; } to { opacity: 0; transform: scale(0.3); filter: sepia(0.8) blur(1px); } }
+@keyframes capture-fade { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.75); } }
 @keyframes piece-travel { from { transform: translate(calc(var(--dx) * 100%), calc(var(--dy) * 100%)); } to { transform: translate(0, 0); } }
 @utility animate-piece-in { animation: piece-in 180ms ease-out; }
-@utility animate-capture { animation: capture-fade 600ms ease-in-out forwards; }
-@utility animate-piece-travel { animation: piece-travel 800ms ease-in-out both; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45)); }
+@utility animate-capture { animation: capture-fade 350ms ease-in-out forwards; }
+@utility animate-piece-travel { animation: piece-travel 450ms ease-in-out both; filter: drop-shadow(var(--shadow-moving-piece)); will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-piece-in, .animate-piece-travel { animation: none; }
+  .animate-capture { animation: capture-fade 350ms ease-in-out forwards; }
+  @keyframes capture-fade { from { opacity: 1; } to { opacity: 0; } }
+}

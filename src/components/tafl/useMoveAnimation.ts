@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { GameState, PieceKind, Pos } from "@/game/types";
 
-export const MOVE_MS = 800;
-export const CAPTURE_MS = 600;
+export const MOVE_MS = 450;
+export const CAPTURE_MS = 350;
 
 export interface MoveAnim {
   phase: "moving" | "capturing";
@@ -20,7 +20,9 @@ export function useMoveAnimation(state: GameState, hooks: { onLand: () => void; 
   const [anim, setAnim] = useState<MoveAnim | null>(null);
   const [captured, setCaptured] = useState<PieceKind[]>([]);
 
-  useEffect(() => {
+  // Lock the very first render of an applied move, before effects can start the AI.
+  const pending = state !== prev.current && !!state.lastMove && state.lastMove !== prev.current.lastMove;
+  useLayoutEffect(() => {
     const before = prev.current;
     prev.current = state;
     const lm = state.lastMove;
@@ -47,5 +49,5 @@ export function useMoveAnimation(state: GameState, hooks: { onLand: () => void; 
     return () => timers.forEach(clearTimeout);
   }, [state]);
 
-  return { anim, captured };
+  return { anim, captured, busy: pending || !!anim };
 }
