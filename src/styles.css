@@ -80,6 +80,8 @@
   --color-ember: var(--ember);
   --color-bone: var(--bone);
   --color-iron: var(--iron);
+  --color-iron-deep: var(--iron-deep);
+  --color-iron-edge: var(--iron-edge);
 }
 
 :root {
@@ -133,7 +135,36 @@
   --shadow-piece: 0 3px 4px -1px oklch(0 0 0 / 0.6), inset 0 -2px 3px oklch(0 0 0 / 0.25);
   --shadow-board: 0 30px 60px -20px oklch(0 0 0 / 0.7), inset 0 0 0 2px var(--gold);
   --shadow-moving-piece: 0 6px 6px oklch(0 0 0 / 0.45);
+  --iron-deep: oklch(0.24 0.01 60);
+  --iron-edge: oklch(0.45 0.02 60);
 }
+
+/* Skin: Runes of the Old Gods. Scoped to .skin-runes so the classic skin is untouched. */
+.skin-runes {
+  --wood-dark: oklch(0.2 0.025 50);
+  --wood: oklch(0.31 0.035 55);
+  --wood-light: oklch(0.38 0.035 60);
+  --gold: oklch(0.7 0.05 75);
+  --ember: oklch(0.6 0.12 50);
+  --bone: oklch(0.86 0.03 85);
+  --iron-deep: oklch(0.2 0.008 60);
+  --iron-edge: oklch(0.48 0.015 60);
+  --board-surface:
+    radial-gradient(ellipse at 30% 20%, oklch(1 0 0 / 0.04), transparent 60%),
+    repeating-linear-gradient(91deg, var(--wood) 0 5px, color-mix(in oklab, var(--wood) 85%, black) 5px 7px, var(--wood) 7px 13px, color-mix(in oklab, var(--wood) 90%, var(--wood-light)) 13px 16px);
+  --frame-surface:
+    repeating-linear-gradient(0deg, oklch(0 0 0 / 0.12) 0 2px, transparent 2px 6px),
+    linear-gradient(135deg, oklch(0.24 0.03 50), oklch(0.15 0.02 45));
+  --piece-dark: radial-gradient(circle at 35% 30%, oklch(0.42 0.008 60), oklch(0.24 0.008 60) 55%, oklch(0.12 0.005 60)), repeating-conic-gradient(oklch(0 0 0 / 0.1) 0 3deg, transparent 3deg 9deg);
+  --piece-light: radial-gradient(circle at 35% 30%, oklch(0.92 0.02 85), oklch(0.82 0.035 80) 60%, oklch(0.66 0.04 70));
+  --piece-king: radial-gradient(circle at 35% 30%, oklch(0.94 0.015 90), oklch(0.8 0.02 85) 55%, oklch(0.6 0.025 75));
+  --shadow-piece: 0 3px 3px -1px oklch(0 0 0 / 0.7), inset 0 -2px 3px oklch(0 0 0 / 0.3), inset 0 1px 1px oklch(1 0 0 / 0.15);
+  --shadow-board: 0 30px 60px -20px oklch(0 0 0 / 0.8), inset 0 0 0 3px var(--iron-edge), inset 0 0 0 5px var(--iron-deep);
+  --shadow-moving-piece: 0 7px 5px oklch(0 0 0 / 0.55);
+}
+.skin-runes [role="grid"] > button { border-color: oklch(0.12 0.02 45 / 0.85); box-shadow: inset 1px 1px 0 oklch(1 0 0 / 0.05); }
+.skin-runes .holder-frame { border: 2px solid var(--iron-edge); box-shadow: inset 0 0 0 1px var(--iron-deep), inset 0 2px 6px oklch(0 0 0 / 0.6); }
+.skin-runes .animate-capture { filter: grayscale(0.6) drop-shadow(0 0 4px oklch(0 0 0 / 0.8)); }
 
 .dark {
   color-scheme: dark;

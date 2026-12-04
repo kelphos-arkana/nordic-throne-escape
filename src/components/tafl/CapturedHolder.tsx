@@ -11,7 +11,7 @@ export function CapturedHolder({ side, pieces, className }: { side: Side; pieces
     <section
       aria-label={LABEL[side]}
       data-testid={`holder-${side}`}
-      className={cn("flex flex-col gap-1.5 rounded-md border border-wood-dark p-2 shadow-inner", className)}
+      className={cn("flex flex-col gap-1.5 rounded-md border border-wood-dark p-2 holder-frame shadow-inner", className)}
       style={{ background: "var(--frame-surface)" }}
     >
       <h3 className="font-display text-[0.6rem] font-bold uppercase tracking-widest text-gold">{LABEL[side]}</h3>

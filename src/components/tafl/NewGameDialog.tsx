@@ -3,19 +3,23 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { GameOptions } from "@/game/ai";
 import { useState } from "react";
+import type { SkinId } from "./skin";
 
 interface Props {
   open: boolean;
   options: GameOptions;
   onOpenChange: (open: boolean) => void;
-  onStart: (options: GameOptions) => void;
+  onStart: (options: GameOptions, skin: SkinId) => void;
+  skin?: SkinId;
+  skins?: { id: SkinId; name: string }[];
 }
 
-export function NewGameDialog({ open, options, onOpenChange, onStart }: Props) {
+export function NewGameDialog({ open, options, onOpenChange, onStart, skin = "classic", skins = [] }: Props) {
   const [draft, setDraft] = useState(options);
+  const [skinDraft, setSkinDraft] = useState<SkinId>(skin);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(92vw,420px)] rounded-md border-gold/60 font-body" onOpenAutoFocus={() => setDraft(options)}>
+      <DialogContent className="max-w-[min(92vw,420px)] rounded-md border-gold/60 font-body" onOpenAutoFocus={() => { setDraft(options); setSkinDraft(skin); }}>
         <DialogTitle className="font-display text-gold">New game</DialogTitle>
         <DialogDescription>Choose your opponent.</DialogDescription>
         <fieldset className="space-y-3">
@@ -40,9 +44,17 @@ export function NewGameDialog({ open, options, onOpenChange, onStart }: Props) {
             </RadioGroup>
           </fieldset>
         </>}
+        {skins.length > 1 && (
+          <fieldset>
+            <legend className="mb-2 font-display text-xs text-gold">Board skin</legend>
+            <RadioGroup aria-label="Board skin" value={skinDraft} onValueChange={value => setSkinDraft(value === "runes" ? "runes" : "classic")}>
+              {skins.map(s => <label key={s.id} className="flex cursor-pointer items-center gap-3"><RadioGroupItem value={s.id} />{s.name}</label>)}
+            </RadioGroup>
+          </fieldset>
+        )}
         <div className="mt-2 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button className="font-display" onClick={() => onStart(draft)}>Start game</Button>
+          <Button className="font-display" onClick={() => onStart(draft, skinDraft)}>Start game</Button>
         </div>
       </DialogContent>
     </Dialog>

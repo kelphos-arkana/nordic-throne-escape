@@ -14,6 +14,7 @@ import { applyMove, newGame } from "@/game/engine";
 import { legalMoves } from "@/game/moves";
 import { sideOf, type Pos, type Side } from "@/game/types";
 import { cn } from "@/lib/utils";
+import { SKINS, SkinContext, loadSkinPref, saveSkinPref, type SkinId } from "@/components/tafl/skin";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -42,7 +43,8 @@ function Index() {
   const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
   const [setupOpen, setSetupOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  useEffect(() => setSoundOn(loadSoundPref()), []);
+  const [skin, setSkin] = useState<SkinId>("classic");
+  useEffect(() => { setSoundOn(loadSoundPref()); setSkin(loadSkinPref()); }, []);
   const { anim, captured, busy: animating } = useMoveAnimation(state, {
     onLand: () => soundOn && sounds.move(),
     onCapture: () => soundOn && sounds.capture(),
@@ -75,15 +77,19 @@ function Index() {
     }
   }
 
-  function reset(nextOptions: GameOptions) {
+  function reset(nextOptions: GameOptions, nextSkin: SkinId = skin) {
+    setSkin(nextSkin);
+    saveSkinPref(nextSkin);
     setOptions(nextOptions);
     setState(newGame());
     setSelected(null);
     setSetupOpen(false);
   }
 
+  const runes = skin === "runes";
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center gap-4 px-3 py-4 sm:gap-6 sm:py-8">
+    <SkinContext.Provider value={skin}>
+    <main data-skin={skin} className={cn(runes && "skin-runes", "mx-auto flex min-h-dvh max-w-6xl flex-col items-center gap-4 px-3 py-4 sm:gap-6 sm:py-8")}>
       <header className="flex w-full max-w-[680px] items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-3xl font-black tracking-[0.2em] text-gold sm:text-4xl">TAFL</h1>
@@ -145,6 +151,22 @@ function Index() {
         <TaflBoard state={state} selected={selected} targets={targets} onSquare={onSquare} anim={anim} />
         {showWinner && (
           <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/70 p-4 backdrop-blur-xs">
+            {runes ? (
+            <div
+              role="dialog"
+              aria-label="Game over"
+              className={cn("max-w-sm rounded-sm border-[3px] px-8 py-6 text-center shadow-2xl", state.winner === "defender" ? "border-wood-dark text-wood-dark" : "border-iron-edge text-bone")}
+              style={{ background: state.winner === "defender" ? "linear-gradient(180deg, oklch(0.9 0.02 85), oklch(0.78 0.03 80))" : "var(--frame-surface)", outline: "1px solid var(--iron-edge)", outlineOffset: "-8px" }}
+            >
+              <p className="font-display text-xs tracking-[0.5em] opacity-70" aria-hidden>ᚠ ᚱ ᛟ ᛏ ᛉ</p>
+              <h2 className="mt-3 font-display text-2xl font-black tracking-widest">{state.winner === "defender" ? "THE KING HAS ESCAPED" : "THE KING HAS FALLEN"}</h2>
+              <p className="mt-2 italic">{state.winner && NAMES[state.winner]} win · {state.winReason ? REASONS[state.winReason] : ""}</p>
+              <Button onClick={() => setSetupOpen(true)} className="mt-5 rounded-sm border border-iron-edge bg-iron-deep px-5 py-2 font-display text-xs font-bold uppercase tracking-widest text-bone hover:bg-wood-dark">
+                Play again
+              </Button>
+              <p className="mt-3 font-display text-xs tracking-[0.5em] opacity-70" aria-hidden>ᛞ ᛒ ᛗ ᛚ ᛜ</p>
+            </div>
+            ) : (
             <div
               role="dialog"
               aria-label="Game over"
@@ -161,6 +183,7 @@ function Index() {
                 Play again
               </Button>
             </div>
+            )}
           </div>
         )}
       </div>
@@ -176,7 +199,8 @@ function Index() {
           <li>White wins if the King reaches a corner. Black wins by trapping the King.</li>
         </ul>
       </details>
-      <NewGameDialog open={setupOpen} options={options} onOpenChange={setSetupOpen} onStart={reset} />
+      <NewGameDialog open={setupOpen} options={options} onOpenChange={setSetupOpen} onStart={reset} skin={skin} skins={SKINS} />
     </main>
+    </SkinContext.Provider>
   );
 }

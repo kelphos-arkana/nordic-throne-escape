@@ -4,3 +4,4 @@
 - [x] Captured-piece holders (sides on desktop, above/below on mobile).
 - [x] Board grid row collapse fixed.
 - [x] Synthesized sounds with remembered mute toggle.
+- [x] "Runes of the Old Gods" skin, selectable in New Game, remembered.

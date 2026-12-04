@@ -3,6 +3,7 @@ import type { GameState, Pos } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { Piece } from "./Piece";
 import type { MoveAnim } from "./useMoveAnimation";
+import { useSkin } from "./skin";
 
 interface Props {
   state: GameState;
@@ -16,8 +17,10 @@ const FILES = "ABCDEFGHIJK";
 
 export function TaflBoard({ state, selected, targets, onSquare, anim = null }: Props) {
   const lm = state.lastMove;
+  const runes = useSkin() === "runes";
   return (
-    <div className="rounded-lg p-[2.5%] sm:p-4" style={{ background: "var(--frame-surface)", boxShadow: "var(--shadow-board)" }}>
+    <div className="relative rounded-lg p-[2.5%] sm:p-4" style={{ background: "var(--frame-surface)", boxShadow: "var(--shadow-board)" }}>
+      {runes && <RuneFrame />}
       <div
         className="relative grid aspect-square w-[min(86vw,calc(100dvh-14rem),640px)] grid-cols-11 grid-rows-11 overflow-hidden rounded-sm border border-wood-dark"
         style={{ background: "var(--board-surface)" }}
@@ -49,7 +52,17 @@ export function TaflBoard({ state, selected, targets, onSquare, anim = null }: P
                 isTarget && "cursor-pointer",
               )}
             >
-              {(corner || throne) && (
+              {runes && (corner || throne) ? (
+                <span className={cn("absolute inset-[6%] border", corner ? "rounded-[2px] border-iron-edge bg-iron-deep/70" : "rounded-full border-bone/50 bg-wood-dark/40")}>
+                  <svg viewBox="0 0 24 24" className="h-full w-full text-bone/55" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.2">
+                    {corner ? (
+                      <path d="M7 20V6l5-3 5 3v14M10 20v-7h4v7" />
+                    ) : (
+                      <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5.5" /><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" opacity="0.7" /></>
+                    )}
+                  </svg>
+                </span>
+              ) : (corner || throne) && (
                 <span
                   className={cn(
                     "absolute inset-[6%] rounded-[3px] border-2",
@@ -72,7 +85,7 @@ export function TaflBoard({ state, selected, targets, onSquare, anim = null }: P
                 </span>
               )}
               {isTarget && (
-                <span className="pointer-events-none absolute h-[30%] w-[30%] rounded-full bg-gold/85 shadow-[0_0_8px_var(--gold)] ring-1 ring-wood-dark/60" />
+                <span className={cn("pointer-events-none absolute h-[30%] w-[30%] rounded-full", runes ? "border-2 border-ember/90 bg-wood-dark/50 shadow-[0_0_5px_var(--ember)]" : "bg-gold/85 shadow-[0_0_8px_var(--gold)] ring-1 ring-wood-dark/60")} />
               )}
             </button>
           );
@@ -92,6 +105,27 @@ export function TaflBoard({ state, selected, targets, onSquare, anim = null }: P
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+const RUNES = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ";
+/** Decorative runic frame and iron corner plates (runes skin only). */
+function RuneFrame() {
+  const row = RUNES + RUNES;
+  const strip = "pointer-events-none absolute overflow-hidden whitespace-nowrap text-center font-display leading-none tracking-[0.35em] text-bone/35 text-[min(1.6vw,10px)]";
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div className={cn(strip, "inset-x-[8%] top-[0.6%]")}>{row}</div>
+      <div className={cn(strip, "inset-x-[8%] bottom-[0.6%] rotate-180")}>{row}</div>
+      <div className={cn(strip, "left-[0.6%] inset-y-[8%] [writing-mode:vertical-rl]")}>{row}</div>
+      <div className={cn(strip, "right-[0.6%] inset-y-[8%] [writing-mode:vertical-rl] rotate-180")}>{row}</div>
+      {["left-0 top-0", "right-0 top-0 rotate-90", "right-0 bottom-0 rotate-180", "left-0 bottom-0 -rotate-90"].map((pos) => (
+        <svg key={pos} viewBox="0 0 40 40" className={cn("absolute h-[9%] w-[9%]", pos)}>
+          <path d="M2 2h30l-8 8H10v14l-8 8z" fill="var(--iron-deep)" stroke="var(--iron-edge)" strokeWidth="1.5" />
+          <circle cx="8" cy="8" r="2.2" fill="var(--iron-edge)" /><circle cx="20" cy="6" r="1.4" fill="var(--iron-edge)" /><circle cx="6" cy="20" r="1.4" fill="var(--iron-edge)" />
+        </svg>
+      ))}
     </div>
   );
 }

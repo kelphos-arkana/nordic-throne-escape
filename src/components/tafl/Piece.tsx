@@ -1,12 +1,16 @@
 import type { PieceKind } from "@/game/types";
 import { cn } from "@/lib/utils";
+import { useSkin } from "./skin";
 
 export function Piece({ kind, selected, animateIn = true }: { kind: PieceKind; selected: boolean; animateIn?: boolean }) {
+  const skin = useSkin();
   const bg = kind === "attacker" ? "var(--piece-dark)" : kind === "king" ? "var(--piece-king)" : "var(--piece-light)";
   return (
     <span
       className={cn(
-        "relative flex aspect-square w-[78%] items-center justify-center rounded-full transition-transform duration-150",
+        "relative flex aspect-square",
+        skin === "runes" && kind === "king" ? "w-[86%]" : "w-[78%]",
+        " items-center justify-center rounded-full transition-transform duration-150",
         animateIn && "animate-piece-in",
         selected && "-translate-y-[6%] scale-110 ring-2 ring-gold",
       )}
@@ -18,12 +22,35 @@ export function Piece({ kind, selected, animateIn = true }: { kind: PieceKind; s
           kind === "attacker" ? "border-gold/40" : "border-wood-dark/30",
         )}
       />
-      {kind === "king" && (
+      {skin === "runes" ? <RuneMark kind={kind} /> : kind === "king" && (
         <svg viewBox="0 0 24 24" className="relative w-[58%] text-wood-dark" aria-hidden>
           <path fill="currentColor" d="M3 8l4 3 5-7 5 7 4-3-2 11H5z" />
           <rect x="5" y="20" width="14" height="2" fill="currentColor" />
         </svg>
       )}
     </span>
+  );
+}
+
+/** Engraved marks for the "Runes of the Old Gods" skin. */
+function RuneMark({ kind }: { kind: PieceKind }) {
+  const engrave = kind === "attacker" ? "oklch(0.62 0.02 60 / 0.55)" : "oklch(0.35 0.03 60 / 0.55)";
+  return (
+    <svg viewBox="0 0 24 24" className="relative h-[70%] w-[70%]" aria-hidden fill="none" stroke={engrave} strokeLinecap="round">
+      {kind === "attacker" && (
+        <g strokeWidth="1.3">
+          <path d="M12 4c4 3 4 5 0 8s-4 5 0 8M12 4c-4 3-4 5 0 8s4 5 0 8" />
+          <path d="M4 12c3-4 5-4 8 0s5 4 8 0M4 12c3 4 5 4 8 0s5-4 8 0" opacity="0.6" />
+        </g>
+      )}
+      {kind === "defender" && <path strokeWidth="1.4" d="M12 5v14M12 9l4-4M12 9L8 5M7 19h10" />}
+      {kind === "king" && (
+        <g stroke="oklch(0.3 0.04 55 / 0.85)" strokeWidth="1.6">
+          <circle cx="12" cy="12" r="9" strokeWidth="1" />
+          <path d="M12 4v16M5 8l14 8M19 8L5 16" />
+          <circle cx="12" cy="12" r="2.5" />
+        </g>
+      )}
+    </svg>
   );
 }

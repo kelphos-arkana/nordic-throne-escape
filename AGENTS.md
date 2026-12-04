@@ -37,3 +37,4 @@ use the editor.
 - Move/capture animation, captured-piece holders and sounds are presentation-only (`useMoveAnimation`, `CapturedHolder`, `sound.ts` in `src/components/tafl/`); they read engine state and never alter it. Why: game mechanics must stay untouched and skins swappable.
 - Board grid declares both `grid-cols-11` and `grid-rows-11` with `min-h-0 min-w-0` cells. Why: auto rows sized to content collapsed empty rows.
 - Animation locks include the first render of an applied move and initialize before paint; moving and captured pieces skip entrance effects. Why: prevent premature computer turns and visual flicker without changing engine state.
+- Skins are presentation-only: `src/components/tafl/skin.tsx` (context + localStorage), CSS tokens scoped under `.skin-<id>` in styles.css; chosen in the New Game dialog so a match keeps one skin. Why: default skin must stay untouched and skins swappable.
