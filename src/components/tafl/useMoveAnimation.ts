@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { GameState, PieceKind, Pos } from "@/game/types";
+import { initialBoard } from "@/game/board";
+import type { Board, GameState, PieceKind, Pos } from "@/game/types";
 
 export const MOVE_MS = 450;
 export const CAPTURE_MS = 350;
@@ -12,13 +13,21 @@ export interface MoveAnim {
   ghosts: { p: Pos; kind: PieceKind }[];
 }
 
+function restoredCaptures(board: Board): PieceKind[] {
+  const before = initialBoard().flat();
+  const now = board.flat();
+  return (["attacker", "defender", "king"] as const).flatMap(kind =>
+    Array.from({ length: Math.max(0, before.filter(p => p === kind).length - now.filter(p => p === kind).length) }, () => kind),
+  );
+}
+
 /** Presentation-only sequencing of the last applied move: travel, then captures fade, then holders update. */
 export function useMoveAnimation(state: GameState, hooks: { onLand: () => void; onCapture: () => void }) {
   const prev = useRef(state);
   const hooksRef = useRef(hooks);
   hooksRef.current = hooks;
   const [anim, setAnim] = useState<MoveAnim | null>(null);
-  const [captured, setCaptured] = useState<PieceKind[]>([]);
+  const [captured, setCaptured] = useState<PieceKind[]>(() => state.lastMove ? restoredCaptures(state.board) : []);
 
   // Lock the very first render of an applied move, before effects can start the AI.
   const pending = state !== prev.current && !!state.lastMove && state.lastMove !== prev.current.lastMove;

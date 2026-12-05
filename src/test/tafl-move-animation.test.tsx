@@ -117,4 +117,14 @@ describe("move animation and captured holders", () => {
     rerender({ s: newGame() });
     expect(result.current.captured).toEqual([]);
   });
+  it("restores captured holders from a saved board without replaying its last animation", () => {
+    const start = newGame();
+    const next = applyMove(start, { r: 0, c: 3 }, { r: 2, c: 3 });
+    next.board[3]![5] = null;
+    next.captured.defender = 1;
+    const { result } = renderHook(() => useMoveAnimation(next, { onLand() {}, onCapture() {} }));
+    expect(result.current.captured).toEqual(["defender"]);
+    expect(result.current.anim).toBeNull();
+    expect(result.current.busy).toBe(false);
+  });
 });

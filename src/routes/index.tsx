@@ -1,206 +1,50 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Crown, Play, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
-import { TaflBoard } from "@/components/tafl/TaflBoard";
-import { NewGameDialog } from "@/components/tafl/NewGameDialog";
-import { useComputerTurn } from "@/components/tafl/useComputerTurn";
-import { useMoveAnimation } from "@/components/tafl/useMoveAnimation";
-import { CapturedHolder } from "@/components/tafl/CapturedHolder";
-import { loadSoundPref, saveSoundPref, sounds, unlockAudio } from "@/components/tafl/sound";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_OPTIONS, isComputerTurn, type GameOptions } from "@/game/ai";
-import { cellAt, samePos } from "@/game/board";
-import { applyMove, newGame } from "@/game/engine";
-import { legalMoves } from "@/game/moves";
-import { sideOf, type Pos, type Side } from "@/game/types";
-import { cn } from "@/lib/utils";
-import { SKINS, SkinContext, loadSkinPref, saveSkinPref, type SkinId } from "@/components/tafl/skin";
+import { loadMatch } from "@/components/tafl/matchStorage";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Tafl — Medieval Strategy Board Game" },
-      { name: "description", content: "Play Arkana Crafts’ 11×11 Tafl with a friend or a local computer opponent in three difficulty levels." },
-      { property: "og:title", content: "Tafl — Medieval Strategy Board Game" },
-      { property: "og:description", content: "Play Arkana Crafts’ 11×11 Tafl with a friend or a local computer opponent in three difficulty levels." },
+      { title: "Tafl — The Game of Kings | Arkana Crafts" },
+      { name: "description", content: "Enter Arkana Crafts’ medieval TAFL hall for local two-player matches and games against the computer." },
+      { property: "og:title", content: "Tafl — The Game of Kings | Arkana Crafts" },
+      { property: "og:description", content: "Enter Arkana Crafts’ medieval TAFL hall for local two-player matches and games against the computer." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: MainMenu,
 });
 
-const NAMES: Record<Side, string> = { attacker: "Black Attackers", defender: "White Defenders" };
-const REASONS = {
-  "king-escaped": "The King has escaped to a corner.",
-  "king-captured": "The King has been captured.",
-  "no-moves": "The opponent has no moves left.",
-} as const;
-
-function Index() {
-  const [state, setState] = useState(newGame);
-  const [selected, setSelected] = useState<Pos | null>(null);
-  const [options, setOptions] = useState<GameOptions>(DEFAULT_OPTIONS);
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [soundOn, setSoundOn] = useState(true);
-  const [skin, setSkin] = useState<SkinId>("classic");
-  useEffect(() => { setSoundOn(loadSoundPref()); setSkin(loadSkinPref()); }, []);
-  const { anim, captured, busy: animating } = useMoveAnimation(state, {
-    onLand: () => soundOn && sounds.move(),
-    onCapture: () => soundOn && sounds.capture(),
-  });
-  const displayTurn = anim ? sideOf(anim.piece) : state.turn;
-  const showWinner = state.winner && !animating;
-  useEffect(() => {
-    if (showWinner && soundOn) sounds.victory();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showWinner]);
-  const { thinking, notice } = useComputerTurn(state, setState, options, setupOpen || animating);
-  const lost = { attacker: captured.filter((k) => k === "attacker").length, defender: captured.filter((k) => k !== "attacker").length };
-
-  function toggleSound() {
-    const next = !soundOn;
-    setSoundOn(next);
-    saveSoundPref(next);
-    if (next) unlockAudio();
-  }
-  const targets = selected ? legalMoves(state.board, selected) : [];
-
-  function onSquare(p: Pos) {
-    if (state.winner || setupOpen || animating || isComputerTurn(state, options)) return;
-    const piece = cellAt(state.board, p);
-    if (selected && samePos(selected, p)) return setSelected(null);
-    if (piece && sideOf(piece) === state.turn) return setSelected(p);
-    if (selected && targets.some((t) => samePos(t, p))) {
-      setState(applyMove(state, selected, p));
-      setSelected(null);
-    }
-  }
-
-  function reset(nextOptions: GameOptions, nextSkin: SkinId = skin) {
-    setSkin(nextSkin);
-    saveSkinPref(nextSkin);
-    setOptions(nextOptions);
-    setState(newGame());
-    setSelected(null);
-    setSetupOpen(false);
-  }
-
-  const runes = skin === "runes";
+function MainMenu() {
+  const [canContinue, setCanContinue] = useState(false);
+  useEffect(() => { setCanContinue(loadMatch() !== null); }, []);
   return (
-    <SkinContext.Provider value={skin}>
-    <main data-skin={skin} className={cn(runes && "skin-runes", "mx-auto flex min-h-dvh max-w-6xl flex-col items-center gap-4 px-3 py-4 sm:gap-6 sm:py-8")}>
-      <header className="flex w-full max-w-[680px] items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-3xl font-black tracking-[0.2em] text-gold sm:text-4xl">TAFL</h1>
-          <p className="truncate text-sm italic text-muted-foreground">The Game of Kings · Arkana Crafts</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleSound}
-          aria-pressed={soundOn}
-          aria-label={soundOn ? "Sound on, tap to mute" : "Sound off, tap to unmute"}
-          title={soundOn ? "Sound on" : "Sound off"}
-          className="border border-gold/40 text-gold hover:bg-secondary hover:text-gold"
-        >
-          {soundOn ? <Volume2 /> : <VolumeX />}
-        </Button>
-        <Button
-          onClick={() => setSetupOpen(true)}
-          className="shrink-0 rounded-md border border-gold/60 bg-secondary px-4 py-2 font-display text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary-foreground"
-        >
-          New game
-        </Button>
-        </div>
-      </header>
-
-      <div className="flex w-full max-w-[680px] items-stretch gap-2 font-display text-xs sm:text-sm">
-        {(["attacker", "defender"] as const).map((side) => {
-          const active = !showWinner && displayTurn === side;
-          return (
-            <div
-              key={side}
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-2 rounded-md border px-3 py-2 transition-all",
-                active ? "border-gold bg-card text-foreground shadow-[0_0_14px_-4px_var(--gold)]" : "border-border/50 text-muted-foreground",
-              )}
-            >
-              <span
-                className="h-4 w-4 shrink-0 rounded-full"
-                style={{ background: side === "attacker" ? "var(--piece-dark)" : "var(--piece-light)", boxShadow: "var(--shadow-piece)" }}
-              />
-              <span className="min-w-0 flex-1 font-bold tracking-wide">{NAMES[side]}{options.mode === "computer" && <span className="block font-body text-xs font-normal tracking-normal">{options.humanSide === side ? "You" : `Computer · ${options.difficulty}`}</span>}</span>
-              <span className="shrink-0 tabular-nums opacity-80" title="Pieces lost">
-                −{lost[side]}
-              </span>
-            </div>
-          );
-        })}
+    <main className="relative mx-auto flex min-h-dvh max-w-5xl flex-col items-center justify-center overflow-hidden px-5 py-10 text-center">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gold/40" aria-hidden />
+      <div className="mb-7 flex h-24 w-24 items-center justify-center rounded-full border-2 border-gold/60 bg-card shadow-[0_0_45px_-12px_var(--gold)]">
+        <Crown className="h-12 w-12 text-gold" strokeWidth={1.25} aria-hidden />
       </div>
-
-      <p className="h-5 text-center text-sm italic text-muted-foreground" aria-live="polite">
-        {animating ? `${NAMES[displayTurn]} moving...` : state.winner ? "" : thinking ? "Computer thinking..." : `${NAMES[state.turn]} to move${options.mode === "computer" && state.turn === options.humanSide ? " · Your turn" : ""}`}
-      </p>
-      {notice && <p role="status" className="max-w-[680px] text-center text-sm text-muted-foreground">{notice}</p>}
-
-      <div className="flex w-full flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-center" onPointerDown={unlockAudio}>
-      <CapturedHolder side="attacker" pieces={captured} className="w-full max-w-[680px] lg:mt-4 lg:w-36" />
-      <div className="relative">
-        <TaflBoard state={state} selected={selected} targets={targets} onSquare={onSquare} anim={anim} />
-        {showWinner && (
-          <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/70 p-4 backdrop-blur-xs">
-            {runes ? (
-            <div
-              role="dialog"
-              aria-label="Game over"
-              className={cn("max-w-sm rounded-sm border-[3px] px-8 py-6 text-center shadow-2xl", state.winner === "defender" ? "border-wood-dark text-wood-dark" : "border-iron-edge text-bone")}
-              style={{ background: state.winner === "defender" ? "linear-gradient(180deg, oklch(0.9 0.02 85), oklch(0.78 0.03 80))" : "var(--frame-surface)", outline: "1px solid var(--iron-edge)", outlineOffset: "-8px" }}
-            >
-              <p className="font-display text-xs tracking-[0.5em] opacity-70" aria-hidden>ᚠ ᚱ ᛟ ᛏ ᛉ</p>
-              <h2 className="mt-3 font-display text-2xl font-black tracking-widest">{state.winner === "defender" ? "THE KING HAS ESCAPED" : "THE KING HAS FALLEN"}</h2>
-              <p className="mt-2 italic">{state.winner && NAMES[state.winner]} win · {state.winReason ? REASONS[state.winReason] : ""}</p>
-              <Button onClick={() => setSetupOpen(true)} className="mt-5 rounded-sm border border-iron-edge bg-iron-deep px-5 py-2 font-display text-xs font-bold uppercase tracking-widest text-bone hover:bg-wood-dark">
-                Play again
-              </Button>
-              <p className="mt-3 font-display text-xs tracking-[0.5em] opacity-70" aria-hidden>ᛞ ᛒ ᛗ ᛚ ᛜ</p>
-            </div>
-            ) : (
-            <div
-              role="dialog"
-              aria-label="Game over"
-              className="max-w-sm rounded-md border-2 border-gold px-8 py-6 text-center text-wood-dark shadow-2xl"
-              style={{ background: "var(--parchment)" }}
-            >
-              <p className="font-display text-xs uppercase tracking-[0.3em]">Victory</p>
-              <h2 className="mt-2 font-display text-2xl font-black">{state.winner && NAMES[state.winner]} win</h2>
-              <p className="mt-2 italic">{state.winReason ? REASONS[state.winReason] : ""}</p>
-              <Button
-                onClick={() => setSetupOpen(true)}
-                className="mt-5 rounded-md bg-wood-dark px-5 py-2 font-display text-xs font-bold uppercase tracking-widest text-parchment hover:bg-iron"
-              >
-                Play again
-              </Button>
-            </div>
-            )}
-          </div>
+      <p className="font-display text-xs uppercase tracking-[0.45em] text-muted-foreground">Arkana Crafts presents</p>
+      <h1 className="mt-3 font-display text-6xl font-black tracking-[0.18em] text-gold sm:text-8xl">TAFL</h1>
+      <p className="mt-2 font-display text-sm uppercase tracking-[0.32em] text-foreground sm:text-base">The Game of Kings</p>
+      <div className="my-7 flex w-full max-w-sm items-center gap-4" aria-hidden>
+        <span className="h-px flex-1 bg-gold/40" /><span className="text-xl text-gold">ᛟ</span><span className="h-px flex-1 bg-gold/40" />
+      </div>
+      <p className="max-w-lg text-lg italic leading-relaxed text-muted-foreground">Command the attackers. Guard the king. Prepare your board and let the ancient contest begin.</p>
+      <div className="mt-9 flex w-full max-w-xs flex-col gap-3">
+        {canContinue && (
+          <Button asChild size="lg" className="w-full rounded-md border border-gold bg-gold font-display text-sm font-bold uppercase tracking-widest text-primary-foreground hover:bg-gold/85">
+            <Link to="/play"><RotateCcw className="mr-2" />Continue match</Link>
+          </Button>
         )}
+        <Button asChild size="lg" variant={canContinue ? "outline" : "default"} className={canContinue ? "w-full rounded-md border-gold/60 bg-secondary font-display text-sm font-bold uppercase tracking-widest text-gold hover:bg-gold hover:text-primary-foreground" : "w-full rounded-md border border-gold bg-gold font-display text-sm font-bold uppercase tracking-widest text-primary-foreground hover:bg-gold/85"}>
+          <Link to="/new-game"><Play className="mr-2" />New Game</Link>
+        </Button>
       </div>
-      <CapturedHolder side="defender" pieces={captured} className="w-full max-w-[680px] lg:mt-4 lg:w-36" />
-      </div>
-
-      <details className="w-full max-w-[680px] rounded-md border border-border/50 px-4 py-2 text-sm text-muted-foreground">
-        <summary className="cursor-pointer font-display text-xs uppercase tracking-widest text-gold">How to play</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>Black moves first. All pieces move like a rook, any distance in a straight line, never jumping.</li>
-          <li>Only the King may stand on the throne or the four corner escape squares.</li>
-          <li>Trap an enemy between two of your pieces (or your piece and a corner) to capture it.</li>
-          <li>White wins if the King reaches a corner. Black wins by trapping the King.</li>
-        </ul>
-      </details>
-      <NewGameDialog open={setupOpen} options={options} onOpenChange={setSetupOpen} onStart={reset} skin={skin} skins={SKINS} />
+      <p className="mt-8 text-sm text-muted-foreground">Local two-player · Play against AI · Three difficulties</p>
     </main>
-    </SkinContext.Provider>
   );
 }
