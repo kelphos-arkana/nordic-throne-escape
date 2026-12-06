@@ -1,32 +1,108 @@
-// Synthesized Web Audio effects: no assets, independent of visual skins.
-const KEY = "tafl-sound";
-let ctx: AudioContext | null = null;
-let lastCapture = 0;
+// Lightweight synthesized Web Audio: no assets, libraries, or visual-skin coupling.
+const KEY = "tafl-audio-v1";
+const LEGACY_KEY = "tafl-sound";
 
-export function loadSoundPref(): boolean {
-  try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
+export interface AudioPreferences {
+  master: boolean;
+  effects: boolean;
+  ambient: boolean;
 }
-export function saveSoundPref(on: boolean) {
-  try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* ignore */ }
+
+export const DEFAULT_AUDIO_PREFERENCES: AudioPreferences = { master: true, effects: true, ambient: false };
+
+let ctx: AudioContext | null = null;
+let lastCapture = Number.NEGATIVE_INFINITY;
+let wantsAmbient = false;
+let ambient: { source: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
+
+export function loadAudioPreferences(): AudioPreferences {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const value: unknown = JSON.parse(raw);
+      if (value && typeof value === "object") {
+        const p = value as Record<string, unknown>;
+        if (typeof p["master"] === "boolean" && typeof p["effects"] === "boolean" && typeof p["ambient"] === "boolean") {
+          return { master: p["master"], effects: p["effects"], ambient: p["ambient"] };
+        }
+      }
+    }
+    // Preserve the previous single mute setting when upgrading its storage format.
+    if (localStorage.getItem(LEGACY_KEY) === "off") return { ...DEFAULT_AUDIO_PREFERENCES, master: false };
+  } catch { /* storage can be unavailable */ }
+  return { ...DEFAULT_AUDIO_PREFERENCES };
 }
-/** Call from a user gesture to satisfy autoplay rules. */
-export function unlockAudio() {
+
+export function saveAudioPreferences(preferences: AudioPreferences) {
+  try { localStorage.setItem(KEY, JSON.stringify(preferences)); } catch { /* ignore */ }
+}
+
+function stopAmbient() {
+  if (!ambient) return;
+  try { ambient.source.stop(); } catch { /* it may already have ended */ }
+  ambient.source.disconnect();
+  ambient.filter.disconnect();
+  ambient.gain.disconnect();
+  ambient = null;
+}
+
+export function stopAmbientAudio() {
+  wantsAmbient = false;
+  stopAmbient();
+}
+
+function syncAmbient() {
+  if (!ctx || ctx.state !== "running") return;
+  if (!wantsAmbient) { stopAmbient(); return; }
+  if (ambient) return;
+  // A looping, heavily smoothed noise bed makes quiet wind without an audio file.
+  const length = ctx.sampleRate * 3;
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let smoothed = 0;
+  for (let i = 0; i < length; i++) {
+    smoothed = smoothed * 0.985 + (Math.random() * 2 - 1) * 0.015;
+    data[i] = smoothed * 2.4;
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 520;
+  filter.Q.value = 0.35;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.025;
+  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.start();
+  ambient = { source, filter, gain };
+}
+
+/** Call from a user gesture. Preference changes also pass here to start/stop ambient safely. */
+export function unlockAudio(preferences?: AudioPreferences) {
   if (typeof window === "undefined") return;
+  if (preferences) wantsAmbient = preferences.master && preferences.ambient;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   ctx ??= new AC();
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state === "suspended") void ctx.resume().then(syncAmbient).catch(() => { /* autoplay remains locked */ });
+  else syncAmbient();
+}
+
+function noiseBuffer(duration: number) {
+  if (!ctx) return null;
+  const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 4);
+  return buffer;
 }
 
 function knock(freq: number, dur: number, gain: number) {
   if (!ctx || ctx.state !== "running") return;
   const t = ctx.currentTime;
-  const len = Math.floor(ctx.sampleRate * dur);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
   const src = ctx.createBufferSource();
-  src.buffer = buf;
+  src.buffer = noiseBuffer(dur);
   const bp = ctx.createBiquadFilter();
   bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 6;
   const tone = ctx.createOscillator();
@@ -42,13 +118,46 @@ function knock(freq: number, dur: number, gain: number) {
   src.start(t); tone.start(t); tone.stop(t + dur);
 }
 
+function metallicImpact(king: boolean) {
+  if (!ctx || ctx.state !== "running") return;
+  const t = ctx.currentTime;
+  const duration = king ? 0.34 : 0.2;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(duration);
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = king ? 850 : 2400;
+  filter.Q.value = king ? 1.2 : 2.8;
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(king ? 0.2 : 0.16, t);
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  src.connect(filter).connect(noiseGain).connect(ctx.destination);
+  src.start(t);
+
+  // Inharmonic partials suggest metal; the king variant is lower and longer, not louder.
+  const partials = king ? [220, 331, 477] : [1244, 1867, 2537];
+  partials.forEach((frequency, index) => {
+    const oscillator = ctx!.createOscillator();
+    const gain = ctx!.createGain();
+    oscillator.type = king ? "sine" : "triangle";
+    oscillator.frequency.setValueAtTime(frequency, t);
+    oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.92, t + duration);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(king ? 0.085 : 0.055, t + 0.006 + index * 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    oscillator.connect(gain).connect(ctx!.destination);
+    oscillator.start(t);
+    oscillator.stop(t + duration);
+  });
+}
+
 export const sounds = {
   move: () => knock(1800, 0.09, 0.5),
-  capture: () => {
+  capture: (king = false) => {
     const now = Date.now();
-    if (now - lastCapture < 250) return; // one sound for simultaneous captures
+    if (now - lastCapture < 250) return; // one impact for a simultaneous capture event
     lastCapture = now;
-    knock(600, 0.22, 0.6);
+    metallicImpact(king);
   },
   victory: () => {
     if (!ctx || ctx.state !== "running") return;

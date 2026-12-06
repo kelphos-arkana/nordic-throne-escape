@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { initialBoard } from "@/game/board";
 import type { Board, GameState, PieceKind, Pos } from "@/game/types";
 
 export const MOVE_MS = 450;
 export const CAPTURE_MS = 350;
+export const VICTORY_PAUSE_MS = 500;
 
 export interface MoveAnim {
   phase: "moving" | "capturing";
@@ -22,7 +23,7 @@ function restoredCaptures(board: Board): PieceKind[] {
 }
 
 /** Presentation-only sequencing of the last applied move: travel, then captures fade, then holders update. */
-export function useMoveAnimation(state: GameState, hooks: { onLand: () => void; onCapture: () => void }) {
+export function useMoveAnimation(state: GameState, hooks: { onLand: () => void; onCapture: (pieces: PieceKind[]) => void }) {
   const prev = useRef(state);
   const hooksRef = useRef(hooks);
   hooksRef.current = hooks;
@@ -48,7 +49,7 @@ export function useMoveAnimation(state: GameState, hooks: { onLand: () => void; 
     timers.push(setTimeout(() => {
       hooksRef.current.onLand();
       if (!ghosts.length) { setAnim(null); return; }
-      hooksRef.current.onCapture();
+      hooksRef.current.onCapture(ghosts.map((g) => g.kind));
       setAnim((a) => a && { ...a, phase: "capturing" });
       timers.push(setTimeout(() => {
         setCaptured((c) => [...c, ...ghosts.map((g) => g.kind)]);
@@ -59,4 +60,15 @@ export function useMoveAnimation(state: GameState, hooks: { onLand: () => void; 
   }, [state]);
 
   return { anim, captured, busy: pending || !!anim };
+}
+
+/** Victory is already locked by the engine; only its banner and sound wait for a dramatic beat. */
+export function useVictoryPresentation(state: GameState, busy: boolean) {
+  const [readyState, setReadyState] = useState<GameState | null>(null);
+  useEffect(() => {
+    if (!state.winner || busy) return;
+    const timer = setTimeout(() => setReadyState(state), VICTORY_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [state, busy]);
+  return !!state.winner && !busy && readyState === state;
 }

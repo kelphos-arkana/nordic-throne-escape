@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useMoveAnimation } from "@/components/tafl/useMoveAnimation";
+import { useMoveAnimation, useVictoryPresentation, VICTORY_PAUSE_MS } from "@/components/tafl/useMoveAnimation";
 import { applyMove, newGame } from "@/game/engine";
 import type { Board, GameState } from "@/game/types";
 
@@ -53,6 +53,7 @@ describe("move animation and captured holders", () => {
     act(() => { vi.advanceTimersByTime(450); });
     expect(hooks.onLand).toHaveBeenCalledOnce();
     expect(hooks.onCapture).toHaveBeenCalledOnce();
+    expect(hooks.onCapture).toHaveBeenCalledWith(["defender", "defender"]);
     expect(result.current.anim?.phase).toBe("capturing");
     act(() => { vi.advanceTimersByTime(349); });
     expect(result.current.busy).toBe(true);
@@ -67,10 +68,12 @@ describe("move animation and captured holders", () => {
     const start = at(b, "attacker");
     const next = applyMove(start, { r: 5, c: 1 }, { r: 5, c: 3 });
     expect(next.winReason).toBe("king-captured");
-    const { result, rerender } = renderHook(({ s }) => useMoveAnimation(s, { onLand() {}, onCapture() {} }), { initialProps: { s: start } });
+    const hooks = { onLand: vi.fn(), onCapture: vi.fn() };
+    const { result, rerender } = renderHook(({ s }) => useMoveAnimation(s, hooks), { initialProps: { s: start } });
     rerender({ s: next });
     expect(result.current.busy).toBe(true); // Victory must wait for the presentation.
     act(() => { vi.advanceTimersByTime(450); });
+    expect(hooks.onCapture).toHaveBeenCalledExactlyOnceWith(["king"]);
     expect(result.current.anim?.ghosts).toEqual([{ p: { r: 5, c: 4 }, kind: "king" }]);
     expect(result.current.anim?.phase).toBe("capturing");
     act(() => { vi.advanceTimersByTime(350); });
@@ -126,5 +129,35 @@ describe("move animation and captured holders", () => {
     expect(result.current.captured).toEqual(["defender"]);
     expect(result.current.anim).toBeNull();
     expect(result.current.busy).toBe(false);
+  });
+});
+
+describe("victory presentation pause", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it("waits for animation completion and then 500ms before showing the banner", () => {
+    const won: GameState = { ...newGame(), winner: "defender", winReason: "king-escaped" };
+    const { result, rerender } = renderHook(({ busy }) => useVictoryPresentation(won, busy), { initialProps: { busy: true } });
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(result.current).toBe(false);
+    rerender({ busy: false });
+    act(() => { vi.advanceTimersByTime(VICTORY_PAUSE_MS - 1); });
+    expect(result.current).toBe(false);
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(result.current).toBe(true);
+  });
+
+  it("does not reuse the banner-ready state for a new match won by the same side", () => {
+    const firstWin: GameState = { ...newGame(), winner: "attacker", winReason: "king-captured" };
+    const { result, rerender } = renderHook(({ state }) => useVictoryPresentation(state, false), { initialProps: { state: firstWin } });
+    act(() => { vi.advanceTimersByTime(VICTORY_PAUSE_MS); });
+    expect(result.current).toBe(true);
+    rerender({ state: newGame() });
+    const secondWin: GameState = { ...newGame(), winner: "attacker", winReason: "king-captured" };
+    rerender({ state: secondWin });
+    expect(result.current).toBe(false);
+    act(() => { vi.advanceTimersByTime(VICTORY_PAUSE_MS); });
+    expect(result.current).toBe(true);
   });
 });

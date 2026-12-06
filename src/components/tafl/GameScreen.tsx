@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { Home } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { isComputerTurn } from "@/game/ai";
 import { cellAt, samePos } from "@/game/board";
@@ -8,13 +8,14 @@ import { applyMove } from "@/game/engine";
 import { legalMoves } from "@/game/moves";
 import { sideOf, type GameState, type Pos, type Side } from "@/game/types";
 import { cn } from "@/lib/utils";
+import { AudioControls } from "./AudioControls";
 import { CapturedHolder } from "./CapturedHolder";
 import { oppositeSide, type SavedMatch } from "./match";
 import { TaflBoard } from "./TaflBoard";
 import { SkinContext } from "./skin";
-import { loadSoundPref, saveSoundPref, sounds, unlockAudio } from "./sound";
+import { DEFAULT_AUDIO_PREFERENCES, loadAudioPreferences, saveAudioPreferences, sounds, stopAmbientAudio, unlockAudio, type AudioPreferences } from "./sound";
 import { useComputerTurn } from "./useComputerTurn";
-import { useMoveAnimation } from "./useMoveAnimation";
+import { useMoveAnimation, useVictoryPresentation } from "./useMoveAnimation";
 
 const NAMES: Record<Side, string> = { attacker: "Black Attackers", defender: "White Defenders" };
 const REASONS = {
@@ -32,8 +33,13 @@ export function GameScreen({ match, onChange }: Props) {
   const { options, skin, localSides } = match;
   const state = match.state;
   const [selected, setSelected] = useState<Pos | null>(null);
-  const [soundOn, setSoundOn] = useState(true);
-  useEffect(() => { setSoundOn(loadSoundPref()); }, []);
+  const [audio, setAudio] = useState<AudioPreferences>(DEFAULT_AUDIO_PREFERENCES);
+  const audioRef = useRef(audio);
+  audioRef.current = audio;
+  useEffect(() => {
+    setAudio(loadAudioPreferences());
+    return () => stopAmbientAudio();
+  }, []);
   const setState = useCallback<Dispatch<SetStateAction<GameState>>>((action) => {
     onChange(current => {
       const next = typeof action === "function" ? action(current.state) : action;
@@ -41,23 +47,21 @@ export function GameScreen({ match, onChange }: Props) {
     });
   }, [onChange]);
   const { anim, captured, busy: animating } = useMoveAnimation(state, {
-    onLand: () => soundOn && sounds.move(),
-    onCapture: () => soundOn && sounds.capture(),
+    onLand: () => audioRef.current.master && audioRef.current.effects && sounds.move(),
+    onCapture: pieces => audioRef.current.master && audioRef.current.effects && sounds.capture(pieces.includes("king")),
   });
   const displayTurn = anim ? sideOf(anim.piece) : state.turn;
-  const showWinner = state.winner && !animating;
+  const showWinner = useVictoryPresentation(state, animating);
   useEffect(() => {
-    if (showWinner && soundOn) sounds.victory();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (showWinner && audioRef.current.master && audioRef.current.effects) sounds.victory();
   }, [showWinner]);
   const { thinking, notice } = useComputerTurn(state, setState, options, animating);
   const lost = { attacker: captured.filter((k) => k === "attacker").length, defender: captured.filter((k) => k !== "attacker").length };
 
-  function toggleSound() {
-    const next = !soundOn;
-    setSoundOn(next);
-    saveSoundPref(next);
-    if (next) unlockAudio();
+  function changeAudio(next: AudioPreferences) {
+    setAudio(next);
+    saveAudioPreferences(next);
+    unlockAudio(next);
   }
   const targets = selected ? legalMoves(state.board, selected) : [];
 
@@ -88,17 +92,7 @@ export function GameScreen({ match, onChange }: Props) {
             <Button asChild variant="ghost" size="icon" className="border border-gold/40 text-gold hover:bg-secondary hover:text-gold">
               <Link to="/" aria-label="Main menu" title="Main menu"><Home /></Link>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleSound}
-              aria-pressed={soundOn}
-              aria-label={soundOn ? "Sound on, tap to mute" : "Sound off, tap to unmute"}
-              title={soundOn ? "Sound on" : "Sound off"}
-              className="border border-gold/40 text-gold hover:bg-secondary hover:text-gold"
-            >
-              {soundOn ? <Volume2 /> : <VolumeX />}
-            </Button>
+            <AudioControls preferences={audio} onChange={changeAudio} />
             <Button asChild className="shrink-0 rounded-md border border-gold/60 bg-secondary px-3 py-2 font-display text-xs font-bold uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-primary-foreground sm:px-4">
               <Link to="/new-game">New game</Link>
             </Button>
@@ -136,7 +130,7 @@ export function GameScreen({ match, onChange }: Props) {
         </p>
         {notice && <p role="status" className="max-w-[680px] text-center text-sm text-muted-foreground">{notice}</p>}
 
-        <div className="flex w-full flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-center" onPointerDown={unlockAudio}>
+        <div className="flex w-full flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-center" onPointerDown={() => unlockAudio(audio)}>
           <CapturedHolder side="attacker" pieces={captured} className="w-full max-w-[680px] lg:mt-4 lg:w-36" />
           <div className="relative">
             <TaflBoard state={state} selected={selected} targets={targets} onSquare={onSquare} anim={anim} />

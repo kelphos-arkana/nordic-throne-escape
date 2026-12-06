@@ -84,6 +84,16 @@ export function TaflBoard({ state, selected, targets, onSquare, anim = null }: P
                   <Piece kind={ghost.kind} selected={false} animateIn={false} />
                 </span>
               )}
+              {wasCapture && ghost && (
+                <span
+                  aria-hidden
+                  data-testid={ghost.kind === "king" ? "king-capture-effect" : "capture-effect"}
+                  className={cn("capture-impact", ghost.kind === "king" && "capture-impact-king")}
+                >
+                  <span className="capture-flash" />
+                  <span className="capture-sparks">{[0, 1, 2, 3].map(spark => <i key={spark} />)}</span>
+                </span>
+              )}
               {isTarget && (
                 <span className={cn("pointer-events-none absolute h-[30%] w-[30%] rounded-full", runes ? "border-2 border-ember/90 bg-wood-dark/50 shadow-[0_0_5px_var(--ember)]" : "bg-gold/85 shadow-[0_0_8px_var(--gold)] ring-1 ring-wood-dark/60")} />
               )}

@@ -137,6 +137,8 @@
   --shadow-moving-piece: 0 6px 6px oklch(0 0 0 / 0.45);
   --iron-deep: oklch(0.24 0.01 60);
   --iron-edge: oklch(0.45 0.02 60);
+  --capture-effect: var(--gold);
+  --capture-effect-secondary: var(--bone);
 }
 
 /* Skin: Runes of the Old Gods. Scoped to .skin-runes so the classic skin is untouched. */
@@ -161,6 +163,8 @@
   --shadow-piece: 0 3px 3px -1px oklch(0 0 0 / 0.7), inset 0 -2px 3px oklch(0 0 0 / 0.3), inset 0 1px 1px oklch(1 0 0 / 0.15);
   --shadow-board: 0 30px 60px -20px oklch(0 0 0 / 0.8), inset 0 0 0 3px var(--iron-edge), inset 0 0 0 5px var(--iron-deep);
   --shadow-moving-piece: 0 7px 5px oklch(0 0 0 / 0.55);
+  --capture-effect: var(--iron-edge);
+  --capture-effect-secondary: var(--bone);
 }
 .skin-runes [role="grid"] > button { border-color: oklch(0.12 0.02 45 / 0.85); box-shadow: inset 1px 1px 0 oklch(1 0 0 / 0.05); }
 .skin-runes .holder-frame { border: 2px solid var(--iron-edge); box-shadow: inset 0 0 0 1px var(--iron-deep), inset 0 2px 6px oklch(0 0 0 / 0.6); }
@@ -219,12 +223,45 @@
 @keyframes piece-in { from { transform: scale(0.85); } to { transform: scale(1); } }
 @keyframes capture-fade { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.75); } }
 @keyframes piece-travel { from { transform: translate(calc(var(--dx) * 100%), calc(var(--dy) * 100%)); } to { transform: translate(0, 0); } }
+@keyframes capture-flash {
+  0% { opacity: 0; transform: scale(0.4); }
+  22% { opacity: 0.65; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes capture-spark {
+  0% { opacity: 0; transform: rotate(var(--spark-angle)) translateY(10%) scaleY(0.2); }
+  22% { opacity: 0.9; }
+  100% { opacity: 0; transform: rotate(var(--spark-angle)) translateY(-32%) scaleY(0.8); }
+}
+@keyframes capture-flash-reduced { from { opacity: 0.45; } to { opacity: 0; } }
 @utility animate-piece-in { animation: piece-in 180ms ease-out; }
 @utility animate-capture { animation: capture-fade 350ms ease-in-out forwards; }
 @utility animate-piece-travel { animation: piece-travel 450ms ease-in-out both; filter: drop-shadow(var(--shadow-moving-piece)); will-change: transform; }
+
+.capture-impact { pointer-events: none; position: absolute; inset: 0; z-index: 20; }
+.capture-flash {
+  position: absolute; inset: 4%; border-radius: 9999px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--capture-effect-secondary) 70%, transparent), color-mix(in oklab, var(--capture-effect) 30%, transparent) 35%, transparent 68%);
+  animation: capture-flash 350ms ease-out forwards;
+}
+.capture-sparks { position: absolute; inset: 0; }
+.capture-sparks i {
+  position: absolute; left: 48.5%; top: 15%; width: 3%; height: 35%; border-radius: 9999px;
+  background: linear-gradient(to top, transparent, var(--capture-effect-secondary));
+  transform-origin: 50% 100%; animation: capture-spark 350ms ease-out forwards;
+}
+.capture-sparks i:nth-child(1) { --spark-angle: 0deg; }
+.capture-sparks i:nth-child(2) { --spark-angle: 90deg; }
+.capture-sparks i:nth-child(3) { --spark-angle: 180deg; }
+.capture-sparks i:nth-child(4) { --spark-angle: 270deg; }
+.capture-impact-king { filter: drop-shadow(0 0 4px var(--capture-effect)); }
+.capture-impact-king .capture-flash { inset: -4%; }
+.capture-impact-king .capture-sparks i { width: 4%; background: linear-gradient(to top, transparent, var(--capture-effect)); }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-piece-in, .animate-piece-travel { animation: none; }
   .animate-capture { animation: capture-fade 350ms ease-in-out forwards; }
   @keyframes capture-fade { from { opacity: 1; } to { opacity: 0; } }
+  .capture-flash { animation: capture-flash-reduced 180ms ease-out forwards; transform: none; }
+  .capture-sparks { display: none; }
 }
