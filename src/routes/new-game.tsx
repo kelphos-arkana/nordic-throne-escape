@@ -56,7 +56,7 @@ function NewGameSetup() {
           <RadioGroup aria-label="Match format" value={format} onValueChange={value => setFormat(value === "best-of-three" ? value : "single")} className="grid grid-cols-2 gap-3">
             {([{ value: "single", label: "Single Match" }, { value: "best-of-three", label: "Best of Three" }] as const).map(item => (
               <label key={item.value} className={cn("flex min-w-0 cursor-pointer items-center gap-3 rounded-md border p-3 font-display text-sm", format === item.value ? "border-gold bg-secondary text-gold" : "border-border/60")}>
-                <RadioGroupItem value={item.value} disabled={item.value === "best-of-three"} /><span>{item.label}</span>
+                <RadioGroupItem value={item.value} /><span>{item.label}</span>
               </label>
             ))}
           </RadioGroup>
@@ -112,7 +112,7 @@ function NewGameSetup() {
                 <label className="font-display text-sm">Random skin</label>
               </div>
             </RadioGroup>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Chosen once from: {SKINS.map(skin => skin.name).join(" · ")}.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Chosen {format === "best-of-three" ? "for each round" : "once"} from: {SKINS.map(skin => skin.name).join(" · ")}.</p>
           </fieldset>
         </div>
       </div>
@@ -120,7 +120,7 @@ function NewGameSetup() {
       <Button onClick={startGame} size="lg" className="mt-6 w-full rounded-md border border-gold bg-gold py-6 font-display text-base font-black uppercase tracking-[0.2em] text-primary-foreground shadow-[0_8px_30px_-12px_var(--gold)] hover:bg-gold/85">
         <Play className="mr-2" />Start Game
       </Button>
-      <p className="mt-3 text-center text-sm italic text-muted-foreground">Sides and skin stay fixed for the whole match.</p>
+      <p className="mt-3 text-center text-sm italic text-muted-foreground">{format === "best-of-three" ? "Players swap sides after each round. Wins follow the player." : "Sides and skin stay fixed for the whole match."}</p>
     </main>
   );
 }

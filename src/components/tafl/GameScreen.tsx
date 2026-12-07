@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Home } from "lucide-react";
+import { Home, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { isComputerTurn } from "@/game/ai";
@@ -10,7 +10,8 @@ import { sideOf, type GameState, type Pos, type Side } from "@/game/types";
 import { cn } from "@/lib/utils";
 import { AudioControls } from "./AudioControls";
 import { CapturedHolder } from "./CapturedHolder";
-import { oppositeSide, type SavedMatch } from "./match";
+import { continueSeries, createMatch, oppositeSide, restartRound, type SavedMatch } from "./match";
+import { SeriesResult, SeriesScoreboard } from "./SeriesPresentation";
 import { TaflBoard } from "./TaflBoard";
 import { SkinContext } from "./skin";
 import { DEFAULT_AUDIO_PREFERENCES, loadAudioPreferences, saveAudioPreferences, sounds, stopAmbientAudio, unlockAudio, type AudioPreferences } from "./sound";
@@ -90,6 +91,7 @@ export function GameScreen({ match, onChange }: Props) {
             <p className="truncate text-sm italic text-muted-foreground">The Game of Kings · Arkana Crafts</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {match.series?.status === "playing" && <Button variant="ghost" size="icon" title="Restart current round" aria-label="Restart current round" onClick={() => { setSelected(null); onChange(restartRound); }}><RotateCcw /></Button>}
             <Button asChild variant="ghost" size="icon" className="border border-gold/40 text-gold hover:bg-secondary hover:text-gold">
               <Link to="/" aria-label="Main menu" title="Main menu"><Home /></Link>
             </Button>
@@ -101,6 +103,7 @@ export function GameScreen({ match, onChange }: Props) {
         </header>
 
         <p className="max-w-[680px] text-center font-display text-xs leading-relaxed tracking-wide text-gold" data-testid="match-assignment">{assignment}</p>
+        {match.series && <SeriesScoreboard match={match} />}
         <div className="flex w-full max-w-[680px] items-stretch gap-2 font-display text-xs sm:text-sm">
           {(["attacker", "defender"] as const).map((side) => {
             const active = !showWinner && displayTurn === side;
@@ -131,7 +134,9 @@ export function GameScreen({ match, onChange }: Props) {
         </p>
         {notice && <p role="status" className="max-w-[680px] text-center text-sm text-muted-foreground">{notice}</p>}
 
-        <div className="flex w-full flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-center" onPointerDown={() => unlockAudio(audio)}>
+        {showWinner && match.series ? (
+          <SeriesResult match={match} onContinue={() => onChange(current => continueSeries(current))} onReplay={() => onChange(current => createMatch({ mode: current.options.mode, difficulty: current.options.difficulty, format: "best-of-three" }))} />
+        ) : <div className="flex w-full flex-col items-center gap-3 lg:flex-row lg:items-start lg:justify-center" onPointerDown={() => unlockAudio(audio)}>
           <CapturedHolder side="attacker" pieces={captured} className="w-full max-w-[680px] lg:mt-4 lg:w-36" />
           <div className="relative">
             <TaflBoard state={state} selected={selected} targets={targets} onSquare={onSquare} anim={anim} />
@@ -166,7 +171,7 @@ export function GameScreen({ match, onChange }: Props) {
             )}
           </div>
           <CapturedHolder side="defender" pieces={captured} className="w-full max-w-[680px] lg:mt-4 lg:w-36" />
-        </div>
+        </div>}
 
         <details className="w-full max-w-[680px] rounded-md border border-border/50 px-4 py-2 text-sm text-muted-foreground">
           <summary className="cursor-pointer font-display text-xs uppercase tracking-widest text-gold">How to play</summary>

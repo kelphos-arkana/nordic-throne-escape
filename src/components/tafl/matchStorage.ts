@@ -1,6 +1,7 @@
 import { SIZE } from "@/game/board";
 import type { SavedMatch } from "./match";
 import { SKINS } from "./skin";
+import { isSeriesState, sideForRound } from "./series";
 
 const STORAGE_KEY = "tafl-current-match-v1";
 const cells = new Set<unknown>(["attacker", "defender", "king", null]);
@@ -43,6 +44,15 @@ function validMatch(value: unknown): value is SavedMatch {
   if (!sides.has(options["humanSide"]) || !["easy", "normal", "hard"].includes(options["difficulty"] as string)) return false;
   if (!sides.has(localSides["playerOne"]) || !sides.has(localSides["playerTwo"]) || localSides["playerOne"] === localSides["playerTwo"]) return false;
   if (!SKINS.some(skin => skin.id === value["skin"])) return false;
+  if (value["format"] !== undefined && value["format"] !== "single" && value["format"] !== "best-of-three") return false;
+  if (value["format"] === "best-of-three") {
+    const series = value["series"];
+    if (!isSeriesState(series)) return false;
+    if (localSides["playerOne"] !== sideForRound(series) || options["humanSide"] !== sideForRound(series)) return false;
+    const state = value["state"];
+    if (!record(state)) return false;
+    if (series.status !== "playing" && state["winner"] !== series.results.at(-1)?.side) return false;
+  } else if (value["series"] !== undefined) return false;
   return validState(value["state"]);
 }
 
@@ -59,4 +69,8 @@ export function loadMatch(): SavedMatch | null {
 
 export function saveMatch(match: SavedMatch): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(match)); } catch { /* Storage may be unavailable in private browsing. */ }
+}
+
+export function clearMatch(): void {
+  try { localStorage.removeItem(STORAGE_KEY); } catch { /* Storage may be unavailable. */ }
 }

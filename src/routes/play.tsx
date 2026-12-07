@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { GameScreen } from "@/components/tafl/GameScreen";
-import type { SavedMatch } from "@/components/tafl/match";
+import { finishRound, type SavedMatch } from "@/components/tafl/match";
 import { loadMatch, saveMatch } from "@/components/tafl/matchStorage";
 
 export const Route = createFileRoute("/play")({
@@ -24,15 +24,15 @@ function PlayRoute() {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const saved = loadMatch();
-    if (saved) setMatch(saved);
+    if (saved) setMatch(finishRound(saved));
     else void navigate({ to: "/new-game", replace: true });
     setLoaded(true);
   }, [navigate]);
   useEffect(() => { if (match) saveMatch(match); }, [match]);
   const onChange = useCallback<Dispatch<SetStateAction<SavedMatch>>>((action) => {
-    setMatch(current => current ? typeof action === "function" ? action(current) : action : current);
+    setMatch(current => current ? finishRound(typeof action === "function" ? action(current) : action) : current);
   }, []);
 
   if (!loaded || !match) return <main className="flex min-h-dvh items-center justify-center font-display text-sm uppercase tracking-widest text-gold">Preparing the board…</main>;
-  return <GameScreen match={match} onChange={onChange} />;
+  return <GameScreen key={match.series?.round ?? "single"} match={match} onChange={onChange} />;
 }

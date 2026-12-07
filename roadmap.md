@@ -1,8 +1,8 @@
 # Best of Three
 - [x] Add optional match format and initial saved series configuration; Single Match remains the default.
 - [x] Define consistent player identities and alternating side assignment.
-- [ ] Confirm whether series wins follow player identities or colors (brief conflicts when sides rotate).
-- [ ] Add exactly-once scoring, saved round transitions, scoreboard, and series results.
+- [x] Confirm player-based scoring regardless of color.
+- [x] Add exactly-once scoring, saved round transitions, scoreboard, and series results.
 - [ ] Verify local and AI series, refresh, both skins, and desktop/mobile layouts.
 
 # Final audiovisual polish
