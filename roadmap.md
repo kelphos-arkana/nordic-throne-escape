@@ -1,3 +1,10 @@
+# Best of Three
+- [x] Add optional match format and initial saved series configuration; Single Match remains the default.
+- [x] Define consistent player identities and alternating side assignment.
+- [ ] Confirm whether series wins follow player identities or colors (brief conflicts when sides rotate).
+- [ ] Add exactly-once scoring, saved round transitions, scoreboard, and series results.
+- [ ] Verify local and AI series, refresh, both skins, and desktop/mobile layouts.
+
 # Final audiovisual polish
 - [x] Add one synchronized metallic capture sound, with a deeper king-capture variant and no stacked multi-capture sounds.
 - [x] Add brief reduced-motion-aware capture effects for both skins without changing board layout.

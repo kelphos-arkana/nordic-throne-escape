@@ -8,6 +8,7 @@ import { createMatch } from "@/components/tafl/match";
 import { saveMatch } from "@/components/tafl/matchStorage";
 import { SKINS } from "@/components/tafl/skin";
 import { cn } from "@/lib/utils";
+import type { MatchFormat } from "@/components/tafl/series";
 
 export const Route = createFileRoute("/new-game")({
   head: () => ({
@@ -27,9 +28,10 @@ function NewGameSetup() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<GameOptions["mode"]>("two-player");
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const [format, setFormat] = useState<MatchFormat>("single");
 
   function startGame() {
-    const match = createMatch({ mode, difficulty });
+    const match = createMatch({ mode, difficulty, format });
     saveMatch(match);
     void navigate({ to: "/play" });
   }
@@ -49,6 +51,17 @@ function NewGameSetup() {
       </header>
 
       <div className="space-y-5 rounded-lg border border-gold/35 bg-card/70 p-4 shadow-[0_20px_50px_-25px_var(--gold)] sm:p-6">
+        <fieldset>
+          <legend className="mb-3 font-display text-sm font-bold uppercase tracking-widest text-gold">Match format</legend>
+          <RadioGroup aria-label="Match format" value={format} onValueChange={value => setFormat(value === "best-of-three" ? value : "single")} className="grid grid-cols-2 gap-3">
+            {([{ value: "single", label: "Single Match" }, { value: "best-of-three", label: "Best of Three" }] as const).map(item => (
+              <label key={item.value} className={cn("flex min-w-0 cursor-pointer items-center gap-3 rounded-md border p-3 font-display text-sm", format === item.value ? "border-gold bg-secondary text-gold" : "border-border/60")}>
+                <RadioGroupItem value={item.value} disabled={item.value === "best-of-three"} /><span>{item.label}</span>
+              </label>
+            ))}
+          </RadioGroup>
+          {format === "best-of-three" && <p className="mt-2 text-sm text-muted-foreground">Win two out of three matches to win the series.</p>}
+        </fieldset>
         <fieldset>
           <legend className="mb-3 font-display text-sm font-bold uppercase tracking-widest text-gold">Game mode</legend>
           <RadioGroup aria-label="Game mode" value={mode} onValueChange={value => setMode(value === "computer" ? "computer" : "two-player")} className="grid gap-3 sm:grid-cols-2">

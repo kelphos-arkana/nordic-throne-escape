@@ -2,10 +2,12 @@ import type { Difficulty, GameOptions } from "@/game/ai";
 import { newGame } from "@/game/engine";
 import type { GameState, Side } from "@/game/types";
 import { SKINS, type SkinId } from "./skin";
+import { createSeries, type MatchFormat, type SeriesState } from "./series";
 
 export interface MatchSetup {
   mode: GameOptions["mode"];
   difficulty: Difficulty;
+  format?: MatchFormat;
 }
 
 export interface SavedMatch {
@@ -13,6 +15,8 @@ export interface SavedMatch {
   localSides: { playerOne: Side; playerTwo: Side };
   skin: SkinId;
   state: GameState;
+  format?: MatchFormat;
+  series?: SeriesState;
 }
 
 export const oppositeSide = (side: Side): Side => side === "attacker" ? "defender" : "attacker";
@@ -28,5 +32,7 @@ export function createMatch(setup: MatchSetup, random: () => number = Math.rando
     localSides: { playerOne, playerTwo: oppositeSide(playerOne) },
     skin: selectedSkin.id,
     state: newGame(),
+    format: setup.format ?? "single",
+    ...(setup.format === "best-of-three" ? { series: createSeries(playerOne) } : {}),
   };
 }
