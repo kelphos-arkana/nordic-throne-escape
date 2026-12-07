@@ -38,3 +38,4 @@ use the editor.
 - Board grid declares both `grid-cols-11` and `grid-rows-11` with `min-h-0 min-w-0` cells. Why: auto rows sized to content collapsed empty rows.
 - Animation locks include the first render of an applied move and initialize before paint; moving and captured pieces skip entrance effects. Why: prevent premature computer turns and visual flicker without changing engine state.
 - Match setup creates one `SavedMatch` with fixed random sides, one registered skin, and engine state; `/play` restores and saves that object locally without rerandomizing it. Why: navigation and refresh must preserve the same match while a genuine new match gets a fresh configuration.
+- AudioControls persists independent master/effects/ambient preferences; gesture-unlocked Web Audio and capture/victory presentation stay outside the engine. Why: autoplay safety and audiovisual polish must not change rules or AI pacing.

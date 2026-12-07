@@ -136,16 +136,17 @@ function metallicImpact(king: boolean) {
 
   // Inharmonic partials suggest metal; the king variant is lower and longer, not louder.
   const partials = king ? [220, 331, 477] : [1244, 1867, 2537];
+  const context = ctx;
   partials.forEach((frequency, index) => {
-    const oscillator = ctx!.createOscillator();
-    const gain = ctx!.createGain();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
     oscillator.type = king ? "sine" : "triangle";
     oscillator.frequency.setValueAtTime(frequency, t);
     oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.92, t + duration);
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(king ? 0.085 : 0.055, t + 0.006 + index * 0.002);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    oscillator.connect(gain).connect(ctx!.destination);
+    oscillator.connect(gain).connect(context.destination);
     oscillator.start(t);
     oscillator.stop(t + duration);
   });
@@ -161,16 +162,17 @@ export const sounds = {
   },
   victory: () => {
     if (!ctx || ctx.state !== "running") return;
-    const t = ctx.currentTime;
+    const context = ctx;
+    const t = context.currentTime;
     [293.66, 392, 440, 587.33].forEach((f, i) => {
-      const o = ctx!.createOscillator();
-      const g = ctx!.createGain();
+      const o = context.createOscillator();
+      const g = context.createGain();
       o.type = "triangle"; o.frequency.value = f;
       const s = t + i * 0.18;
       g.gain.setValueAtTime(0.0001, s);
       g.gain.exponentialRampToValueAtTime(0.12, s + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, s + (i === 3 ? 1.2 : 0.4));
-      o.connect(g).connect(ctx!.destination);
+      o.connect(g).connect(context.destination);
       o.start(s); o.stop(s + 1.3);
     });
   },

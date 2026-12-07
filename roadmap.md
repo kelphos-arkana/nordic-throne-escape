@@ -1,9 +1,9 @@
 # Final audiovisual polish
-- [ ] Add one synchronized metallic capture sound, with a deeper king-capture variant and no stacked multi-capture sounds.
-- [ ] Add brief reduced-motion-aware capture effects for both skins without changing board layout.
-- [ ] Delay the existing victory banner briefly while preserving its skin-specific design and immediate move locking.
-- [ ] Add persisted master, effects, and ambient audio controls; ambient defaults off and starts only after interaction.
-- [ ] Test audio timing/preferences, capture and victory presentation, both skins, local and AI play, and mobile/desktop layouts.
+- [x] Add one synchronized metallic capture sound, with a deeper king-capture variant and no stacked multi-capture sounds.
+- [x] Add brief reduced-motion-aware capture effects for both skins without changing board layout.
+- [x] Delay the existing victory banner briefly while preserving its skin-specific design and immediate move locking.
+- [x] Add persisted master, effects, and ambient audio controls; ambient defaults off and starts only after interaction.
+- [x] Test audio timing/preferences, capture and victory presentation, both skins, local and AI play, and mobile/desktop layouts.
 
 # New match setup
 - [x] Preserve the rules engine, AI search, board presentation, animations, sounds, holders, and both registered skins.

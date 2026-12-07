@@ -66,6 +66,7 @@ export function GameScreen({ match, onChange }: Props) {
   const targets = selected ? legalMoves(state.board, selected) : [];
 
   function onSquare(p: Pos) {
+    unlockAudio(audioRef.current);
     if (state.winner || animating || isComputerTurn(state, options)) return;
     const piece = cellAt(state.board, p);
     if (selected && samePos(selected, p)) return setSelected(null);

@@ -139,7 +139,8 @@ describe("synthesized audio lifecycle", () => {
     const kingFrequency = context.oscillators[3]?.frequency.setValueAtTime.mock.calls[0]?.[0];
     expect(normalFrequency).toBeDefined();
     expect(kingFrequency).toBeDefined();
-    expect(kingFrequency!).toBeLessThan(normalFrequency!);
+    if (kingFrequency === undefined || normalFrequency === undefined) throw new Error("Missing impact frequency");
+    expect(kingFrequency).toBeLessThan(normalFrequency);
   });
 
   it("starts one quiet ambient loop only when requested and stops it with master audio", async () => {
