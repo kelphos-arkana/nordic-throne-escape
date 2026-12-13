@@ -40,9 +40,8 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # Install Capacitor in an isolated temporary project. Installing it
-      # directly in this repo makes npm resolve the full app dependency tree
-      # and currently crashes in npm's dependency resolver.
+      # Keep Capacitor tooling isolated from the app dependency tree.
+      # TypeScript is needed because the Capacitor config is a .ts file.
       - name: Install isolated Capacitor tooling
         shell: bash
         run: |
@@ -50,7 +49,7 @@ jobs:
           mkdir -p "$TOOLING_DIR"
           cd "$TOOLING_DIR"
           npm init -y
-          npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 typescript@5
           ln -s "$TOOLING_DIR/node_modules" "$GITHUB_WORKSPACE/node_modules"
 
       - name: Configure the Android app
