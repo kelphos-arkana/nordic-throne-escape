@@ -44,6 +44,8 @@ function validMatch(value: unknown): value is SavedMatch {
   if (!sides.has(options["humanSide"]) || !["easy", "normal", "hard"].includes(options["difficulty"] as string)) return false;
   if (!sides.has(localSides["playerOne"]) || !sides.has(localSides["playerTwo"]) || localSides["playerOne"] === localSides["playerTwo"]) return false;
   if (!SKINS.some(skin => skin.id === value["skin"])) return false;
+  if (value["skinChoice"] !== undefined && value["skinChoice"] !== "random" && !SKINS.some(skin => skin.id === value["skinChoice"])) return false;
+  if (value["skinChoice"] !== undefined && value["skinChoice"] !== "random" && value["skin"] !== value["skinChoice"]) return false;
   if (value["format"] !== undefined && value["format"] !== "single" && value["format"] !== "best-of-three") return false;
   if (value["format"] === "best-of-three") {
     const series = value["series"];
