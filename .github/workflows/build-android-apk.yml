@@ -41,17 +41,23 @@ jobs:
           java-version: "21"
 
       - name: Install Capacitor tooling
-        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: |
+          TOOLING_DIR="$RUNNER_TEMP/capacitor-tooling"
+          mkdir -p "$TOOLING_DIR"
+          npm install --prefix "$TOOLING_DIR" --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir -p node_modules
+          ln -s "$TOOLING_DIR/node_modules/@capacitor" node_modules/@capacitor
+          echo "$TOOLING_DIR/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Configure the Android app
         env:
           CAPACITOR_SERVER_URL: ${{ inputs.app_url }}
-        run: npx cap add android
+        run: cap add android
 
       - name: Synchronize Android project
         env:
           CAPACITOR_SERVER_URL: ${{ inputs.app_url }}
-        run: npx cap sync android
+        run: cap sync android
 
       - name: Build debug APK
         working-directory: android
