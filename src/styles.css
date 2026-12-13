@@ -265,3 +265,52 @@
   .capture-flash { animation: capture-flash-reduced 180ms ease-out forwards; transform: none; }
   .capture-sparks { display: none; }
 }
+
+
+/* Skin: The Old Forest — deep moss board, carved stone defenders and timber attackers. */
+.skin-forest {
+  --background: oklch(0.17 0.035 145);
+  --card: oklch(0.23 0.04 145);
+  --secondary: oklch(0.29 0.05 145);
+  --muted: oklch(0.26 0.035 145);
+  --muted-foreground: oklch(0.76 0.035 105);
+  --border: oklch(0.42 0.045 125);
+  --wood-dark: oklch(0.2 0.055 40);
+  --wood: oklch(0.34 0.075 42);
+  --wood-light: oklch(0.48 0.08 55);
+  --gold: oklch(0.78 0.1 92);
+  --ember: oklch(0.55 0.1 45);
+  --bone: oklch(0.84 0.025 95);
+  --iron-deep: oklch(0.29 0.018 250);
+  --iron-edge: oklch(0.62 0.018 250);
+  --board-surface:
+    radial-gradient(ellipse at 50% 45%, oklch(0.38 0.075 145 / 0.45), transparent 72%),
+    repeating-linear-gradient(0deg, oklch(0.29 0.055 145) 0 3px, oklch(0.32 0.06 145) 3px 6px, oklch(0.27 0.05 145) 6px 9px);
+  --frame-surface:
+    linear-gradient(135deg, oklch(0.25 0.065 140), oklch(0.12 0.035 145)),
+    repeating-linear-gradient(45deg, transparent 0 5px, oklch(1 0 0 / 0.04) 5px 6px);
+  --piece-dark:
+    radial-gradient(circle at 32% 26%, oklch(0.58 0.09 55), oklch(0.36 0.08 42) 58%, oklch(0.19 0.055 35));
+  --piece-light:
+    radial-gradient(circle at 32% 25%, oklch(0.91 0.018 250), oklch(0.72 0.018 250) 58%, oklch(0.48 0.025 250));
+  --piece-king:
+    radial-gradient(circle at 32% 25%, oklch(0.94 0.035 90), oklch(0.79 0.035 90) 58%, oklch(0.56 0.03 250));
+  --shadow-piece: 0 3px 4px oklch(0 0 0 / 0.65), inset 0 1px 2px oklch(1 0 0 / 0.22), inset 0 -3px 4px oklch(0 0 0 / 0.3);
+  --shadow-board: 0 30px 60px -20px oklch(0 0 0 / 0.8), inset 0 0 0 3px oklch(0.52 0.065 135), inset 0 0 0 6px oklch(0.16 0.04 145);
+  --capture-effect: oklch(0.72 0.11 90);
+  --capture-effect-secondary: oklch(0.9 0.03 100);
+}
+.skin-forest [role="grid"] {
+  border-color: oklch(0.16 0.04 145);
+}
+.skin-forest [role="grid"] > button {
+  border-color: oklch(0.15 0.035 145 / 0.8);
+  box-shadow: inset 0 0 0 1px oklch(0.8 0.04 120 / 0.035);
+}
+.skin-forest .holder-frame {
+  border: 2px solid oklch(0.48 0.055 135);
+  background: linear-gradient(145deg, oklch(0.23 0.05 140), oklch(0.15 0.035 145));
+  box-shadow: inset 0 0 0 1px oklch(0.1 0.03 145), inset 0 2px 7px oklch(0 0 0 / 0.55);
+}
+.skin-forest .animate-capture { filter: saturate(0.7) drop-shadow(0 0 4px oklch(0 0 0 / 0.75)); }
+.skin-forest [data-testid="match-assignment"] { color: oklch(0.8 0.1 95); }
