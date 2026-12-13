@@ -15,7 +15,17 @@ export function Piece({ kind, selected, animateIn = true }: { kind: PieceKind; s
         animateIn && "animate-piece-in",
         selected && "-translate-y-[6%] scale-110 ring-2 ring-gold",
       )}
-      style={{ background: bg, boxShadow: "var(--shadow-piece)" }}
+      style={{
+        background: bg,
+        border: forest
+          ? `3px solid ${kind === "attacker" ? "oklch(0.68 0.09 72)" : kind === "king" ? "oklch(0.78 0.11 88)" : "oklch(0.78 0.025 250)"}`
+          : undefined,
+        boxShadow: forest
+          ? kind === "attacker"
+            ? "0 3px 5px oklch(0 0 0 / 0.7), inset 0 0 0 1px oklch(0.22 0.06 42), inset 0 2px 2px oklch(1 0.08 80 / 0.35), inset 0 -3px 3px oklch(0.12 0.04 35 / 0.55)"
+            : "0 3px 5px oklch(0 0 0 / 0.7), inset 0 0 0 1px oklch(0.25 0.02 250), inset 0 2px 2px oklch(1 0 0 / 0.55), inset 0 -3px 3px oklch(0.2 0.02 250 / 0.45)"
+          : "var(--shadow-piece)",
+      }}
     >
       {forest ? <ForestMark kind={kind} /> : (
         <>
