@@ -33,25 +33,25 @@ export function Piece({ kind, selected, animateIn = true }: { kind: PieceKind; s
 }
 
 function ForestMark({ kind }: { kind: PieceKind }) {
+  // Attackers carry the three-armed spiral of the triskele.
   if (kind === "attacker") return (
-    <svg viewBox="0 0 24 24" className="relative h-[76%] w-[76%]" aria-hidden fill="none" stroke="oklch(0.2 0.07 48 / 0.75)" strokeLinecap="round">
-      <path strokeWidth="1.3" d="M4 7c5 2 9-2 16-1M3 12c6 2 11-2 18-1M5 18c4-2 9 2 14-1" />
-      <path strokeWidth="0.8" d="M8 4c-1 5 2 10 0 16M16 4c1 4-2 11 0 16" opacity="0.45" />
+    <svg viewBox="0 0 24 24" className="relative h-[76%] w-[76%]" aria-hidden fill="none" stroke="oklch(0.2 0.07 48 / 0.88)" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+      <path d="M12 10.8C9.8 8.5 8.2 6.3 9.2 4.7c1-1.7 3.8-.9 4.2.9.3 1.3-.7 2.4-1.8 2.4" />
+      <path d="M13 12C16.2 11.6 19 11.1 20 12.8c1 1.7-1 3.8-2.8 3-1.2-.5-1.5-2-.8-2.8" />
+      <path d="M11 12.8C9.8 15.8 8.8 18.6 6.8 18.5c-2-.1-2.8-2.8-1.2-4 1-.8 2.5-.4 2.9.7" />
     </svg>
   );
+
+  // Defenders and the king bear a four-loop witch's knot, an interlaced protective emblem.
   return (
-    <svg viewBox="0 0 24 24" className="relative h-[68%] w-[68%]" aria-hidden fill="none" stroke="oklch(0.28 0.015 250 / 0.8)" strokeLinecap="round" strokeLinejoin="round">
-      {kind === "king" ? (
-        <g strokeWidth="1.25">
-          <path d="M5 15l2-8 5 4 5-4 2 8zM7 17h10" />
-          <path d="M12 4v4M4 19l3-1M20 19l-3-1" opacity="0.65" />
-        </g>
-      ) : (
-        <g strokeWidth="1.1">
-          <path d="M12 3l-2 6 3 3-4 3 1 6M12 12l5-2 1-5M11 9l-4-2M13 12l-2 4" />
-          <path d="M5 18l3-1M17 17l3 2" opacity="0.55" />
-        </g>
-      )}
+    <svg viewBox="0 0 24 24" className="relative h-[72%] w-[72%]" aria-hidden fill="none" stroke="oklch(0.28 0.015 250 / 0.88)" strokeWidth={kind === "king" ? "1.45" : "1.25"} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3.2C9.5 3.2 8.2 5.1 8.2 7.2c0 2.1 1.7 3.3 3.8 4.8 2.1-1.5 3.8-2.7 3.8-4.8 0-2.1-1.3-4-3.8-4Z" />
+      <path d="M20.8 12c0-2.5-1.9-3.8-4-3.8s-3.3 1.7-4.8 3.8c1.5 2.1 2.7 3.8 4.8 3.8s4-1.3 4-3.8Z" />
+      <path d="M12 20.8c2.5 0 3.8-1.9 3.8-4s-1.7-3.3-3.8-4.8c-2.1 1.5-3.8 2.7-3.8 4.8s1.3 4 3.8 4Z" />
+      <path d="M3.2 12c0 2.5 1.9 3.8 4 3.8s3.3-1.7 4.8-3.8C10.5 9.9 9.3 8.2 7.2 8.2s-4 1.3-4 3.8Z" />
+      <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+      {kind === "king" && <path d="M9 2.2l3-1.2 3 1.2" strokeWidth="1.1" />}
     </svg>
   );
 }
