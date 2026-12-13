@@ -314,3 +314,23 @@
 }
 .skin-forest .animate-capture { filter: saturate(0.7) drop-shadow(0 0 4px oklch(0 0 0 / 0.75)); }
 .skin-forest [data-testid="match-assignment"] { color: oklch(0.8 0.1 95); }
+
+
+/* Forest skin: a solid, quiet backdrop with a faint circular Celtic knot watermark. */
+.skin-forest {
+  position: relative;
+  isolation: isolate;
+}
+
+.skin-forest::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: oklch(0.145 0.035 145);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' fill='none'%3E%3Cg stroke='%23c5a45a' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' opacity='.17'%3E%3Ccircle cx='200' cy='200' r='158'/%3E%3Ccircle cx='200' cy='200' r='139'/%3E%3Cpath d='M200 61 C238 99 301 99 339 137 C377 175 377 225 339 263 C301 301 238 301 200 339 C162 301 99 301 61 263 C23 225 23 175 61 137 C99 99 162 99 200 61Z'/%3E%3Cpath d='M200 61 C162 99 162 162 200 200 C238 238 238 301 200 339 M339 137 C301 175 238 175 200 200 C162 225 99 225 61 263 M339 263 C301 225 301 162 339 137 M61 137 C99 175 162 175 200 200 C238 225 301 225 339 263'/%3E%3Cpath d='M200 92 C228 120 280 120 308 148 C336 176 336 224 308 252 C280 280 228 280 200 308 C172 280 120 280 92 252 C64 224 64 176 92 148 C120 120 172 120 200 92Z' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: min(76vw, 760px);
+}
