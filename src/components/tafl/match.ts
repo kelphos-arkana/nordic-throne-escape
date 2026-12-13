@@ -8,12 +8,15 @@ export interface MatchSetup {
   mode: GameOptions["mode"];
   difficulty: Difficulty;
   format?: MatchFormat;
+  skinChoice?: SkinId | "random";
 }
 
 export interface SavedMatch {
   options: GameOptions;
   localSides: { playerOne: Side; playerTwo: Side };
   skin: SkinId;
+  /** The requested choice, retained so fixed skins stay selected across series rounds. */
+  skinChoice?: SkinId | "random";
   state: GameState;
   format?: MatchFormat;
   series?: SeriesState;
@@ -31,11 +34,13 @@ export function randomSkin(random: () => number = Math.random): SkinId {
 /** Creates every per-match random choice once. Later renders and moves only reuse this object. */
 export function createMatch(setup: MatchSetup, random: () => number = Math.random): SavedMatch {
   const playerOne = random() < 0.5 ? "attacker" : "defender";
-  const skin = randomSkin(random);
+  const skinChoice = setup.skinChoice ?? "random";
+  const skin = skinChoice === "random" ? randomSkin(random) : skinChoice;
   return {
     options: { mode: setup.mode, difficulty: setup.difficulty, humanSide: playerOne },
     localSides: { playerOne, playerTwo: oppositeSide(playerOne) },
     skin,
+    skinChoice,
     state: newGame(),
     format: setup.format ?? "single",
     ...(setup.format === "best-of-three" ? { series: createSeries(playerOne) } : {}),
@@ -58,7 +63,7 @@ export function continueSeries(match: SavedMatch, random: () => number = Math.ra
     series: nextSeries,
     options: { ...match.options, humanSide: playerOne },
     localSides: { playerOne, playerTwo: oppositeSide(playerOne) },
-    skin: randomSkin(random),
+    skin: match.skinChoice && match.skinChoice !== "random" ? match.skinChoice : randomSkin(random),
     state: newGame(),
   };
 }
