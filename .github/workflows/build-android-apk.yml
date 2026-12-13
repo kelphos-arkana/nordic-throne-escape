@@ -40,18 +40,23 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # npm 10.9.9 currently crashes while resolving this repository's
+      # dependency tree when adding temporary Capacitor packages.
+      - name: Use stable npm version
+        run: npm install --global npm@10.8.2
+
       - name: Install Capacitor tooling
         run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
 
       - name: Configure the Android app
         env:
           CAPACITOR_SERVER_URL: ${{ inputs.app_url }}
-        run: npx cap add android
+        run: npx --no-install cap add android
 
       - name: Synchronize Android project
         env:
           CAPACITOR_SERVER_URL: ${{ inputs.app_url }}
-        run: npx cap sync android
+        run: npx --no-install cap sync android
 
       - name: Build debug APK
         working-directory: android
