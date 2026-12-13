@@ -82,9 +82,10 @@ export function GameScreen({ match, onChange }: Props) {
     ? `You: ${NAMES[options.humanSide]} · Computer: ${NAMES[oppositeSide(options.humanSide)]}`
     : `Player 1: ${NAMES[localSides.playerOne]} · Player 2: ${NAMES[localSides.playerTwo]}`;
   const runes = skin === "runes";
+  const forest = skin === "forest";
   return (
     <SkinContext.Provider value={skin}>
-      <main data-skin={skin} className={cn(runes && "skin-runes", "mx-auto flex min-h-dvh max-w-6xl flex-col items-center gap-4 px-3 py-4 sm:gap-6 sm:py-8")}>
+      <main data-skin={skin} className={cn(runes && "skin-runes", forest && "skin-forest", "mx-auto flex min-h-dvh max-w-6xl flex-col items-center gap-4 px-3 py-4 sm:gap-6 sm:py-8")}>
         <header className="flex w-full max-w-[680px] items-center justify-between gap-2">
           <div className="min-w-0">
             <h1 className="font-display text-3xl font-black tracking-[0.2em] text-gold sm:text-4xl">TAFL</h1>
