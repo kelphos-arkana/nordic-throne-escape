@@ -60,6 +60,18 @@ describe("series lifecycle", () => {
     expect(match.series?.round).toBe(2);
   });
 
+
+  it("keeps a manually selected skin for every round of a series", () => {
+    let match = createMatch({ ...setup, skinChoice: "runes" }, () => 0);
+    expect(match.skin).toBe("runes");
+    match = won(match, "attacker");
+    match = continueSeries(match, () => 0);
+    expect(match.skin).toBe("runes");
+    expect(match.skinChoice).toBe("runes");
+    saveMatch(match);
+    expect(loadMatch()).toEqual(match);
+  });
+
   it("counts repeated victory events only once", () => {
     const match = won(createMatch(setup, () => 0), "attacker");
     expect(finishRound(match)).toBe(match);
