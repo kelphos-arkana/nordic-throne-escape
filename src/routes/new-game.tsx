@@ -6,7 +6,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { Difficulty, GameOptions } from "@/game/ai";
 import { createMatch } from "@/components/tafl/match";
 import { saveMatch } from "@/components/tafl/matchStorage";
-import { SKINS } from "@/components/tafl/skin";
+import { SKINS, type SkinId } from "@/components/tafl/skin";
 import { cn } from "@/lib/utils";
 import type { MatchFormat } from "@/components/tafl/series";
 
@@ -29,9 +29,10 @@ function NewGameSetup() {
   const [mode, setMode] = useState<GameOptions["mode"]>("two-player");
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [format, setFormat] = useState<MatchFormat>("single");
+  const [skinChoice, setSkinChoice] = useState<SkinId | "random">("random");
 
   function startGame() {
-    const match = createMatch({ mode, difficulty, format });
+    const match = createMatch({ mode, difficulty, format, skinChoice });
     saveMatch(match);
     void navigate({ to: "/play" });
   }
@@ -105,14 +106,20 @@ function NewGameSetup() {
           </fieldset>
           <fieldset>
             <legend className="mb-3 font-display text-sm font-bold uppercase tracking-widest text-gold">Board skin</legend>
-            <RadioGroup aria-label="Board skin selection" value="random">
-              <div className="flex items-center gap-3 rounded-md border border-gold/50 bg-secondary/60 p-3">
+            <RadioGroup aria-label="Board skin selection" value={skinChoice} onValueChange={value => setSkinChoice(value === "random" ? "random" : SKINS.some(skin => skin.id === value) ? value as SkinId : "random")} className="space-y-2">
+              <label className={cn("flex cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors", skinChoice === "random" ? "border-gold bg-secondary text-gold" : "border-border/60 hover:border-gold/50")}>
                 <RadioGroupItem value="random" />
                 <Shuffle className="h-5 w-5 text-gold" aria-hidden />
-                <label className="font-display text-sm">Random skin</label>
-              </div>
+                <span className="font-display text-sm">Random skin</span>
+              </label>
+              {SKINS.map(skin => (
+                <label key={skin.id} className={cn("flex cursor-pointer items-center gap-3 rounded-md border p-3 transition-colors", skinChoice === skin.id ? "border-gold bg-secondary text-gold" : "border-border/60 hover:border-gold/50")}>
+                  <RadioGroupItem value={skin.id} />
+                  <span className="font-display text-sm">{skin.name}</span>
+                </label>
+              ))}
             </RadioGroup>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Chosen {format === "best-of-three" ? "for each round" : "once"} from: {SKINS.map(skin => skin.name).join(" · ")}.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{skinChoice === "random" ? (format === "best-of-three" ? "A different random skin is chosen for each round." : "A random skin is chosen for this match.") : (format === "best-of-three" ? "This skin will be used for all three rounds." : "This skin will remain for the entire match.")}</p>
           </fieldset>
         </div>
       </div>
