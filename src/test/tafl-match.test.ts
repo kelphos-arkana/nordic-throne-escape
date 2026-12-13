@@ -33,6 +33,13 @@ describe("new match configuration", () => {
     expect(createMatch(local, vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(0.999)).skin).toBe(SKINS.at(-1)?.id);
   });
 
+
+  it("uses an explicitly selected skin instead of randomizing it", () => {
+    const match = createMatch({ ...local, skinChoice: "runes" }, vi.fn(() => 0));
+    expect(match.skin).toBe("runes");
+    expect(match.skinChoice).toBe("runes");
+  });
+
   it.each(["easy", "normal", "hard"] as const)("preserves the selected %s AI difficulty", (difficulty) => {
     expect(createMatch({ mode: "computer", difficulty }, () => 0).options.difficulty).toBe(difficulty);
   });
